@@ -83,12 +83,20 @@ app.get('*', async (c) => {
     );
   }
 
-  const reqPath = decodeURIComponent(new URL(c.req.url).pathname);
+  let reqPath;
+  try {
+    reqPath = decodeURIComponent(new URL(c.req.url).pathname);
+  } catch {
+    return c.text('Invalid path', 400);
+  }
+  if (reqPath.includes('\\') || reqPath.includes('\0') || reqPath.split('/').includes('..')) {
+    return c.notFound();
+  }
   const candidate = path.resolve(DIST_CLIENT_DIR, `.${reqPath}`);
 
   // Prevent directory traversal outside DIST_CLIENT_DIR
   if (
-    candidate.startsWith(DIST_CLIENT_DIR) &&
+    candidate.startsWith(DIST_CLIENT_DIR + path.sep) &&
     fs.existsSync(candidate) &&
     fs.statSync(candidate).isFile()
   ) {

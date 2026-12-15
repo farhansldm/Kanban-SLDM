@@ -3,7 +3,7 @@ main = "src/server/worker.js"
 compatibility_date = "2025-01-01"
 
 # Serve the compiled React.js SPA and API from the exact same HTTPS origin
-assets = { directory = "./dist/client", binding = "ASSETS", not_found_handling = "single-page-application" }
+assets = { directory = "./dist/client", binding = "ASSETS", run_worker_first = ["/api/*", "/auth/*"], not_found_handling = "single-page-application" }
 
 [[d1_databases]]
 binding = "DB"

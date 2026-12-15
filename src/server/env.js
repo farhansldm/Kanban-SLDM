@@ -33,8 +33,13 @@ export function resolveServerEnv(rawEnv = {}, requestOrigin = 'http://localhost:
     .toLowerCase()
     .replace(/^@/, '');
 
+  const hosted = environment === 'production' || environment === 'staging';
+  const validOrigin = !hosted || Boolean(
+    rawEnv.APP_ORIGIN && appOrigin.startsWith('https://') &&
+    googleRedirectUri === appOrigin + '/auth/callback'
+  );
   const googleConfigured = Boolean(
-    googleClientId &&
+    validOrigin && googleClientId &&
       googleClientSecret &&
       !googleClientId.startsWith('your-google-') &&
       !googleClientSecret.startsWith('your-google-')

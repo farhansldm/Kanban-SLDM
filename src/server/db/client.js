@@ -94,6 +94,14 @@ export function mapDatabaseError(err) {
 
   const msg = err && typeof err.message === 'string' ? err.message : String(err || '');
 
+  if (msg.includes('OPEN_WORK_CHANGED')) {
+    return new AppError(ERROR_CODES.OPEN_TASKS_REQUIRE_TRIAGE, 409,
+      'Assignments changed. Reopen the offboarding dialog to review the latest tasks.');
+  }
+  if (msg.includes('RESTORE_OWNER_INACTIVE')) {
+    return new AppError(ERROR_CODES.ASSIGNEE_INACTIVE, 409,
+      'An archived In Progress task has an inactive owner. Reactivate the owner before restoring.');
+  }
   if (msg.includes('LAST_ADMIN_PROTECTED')) {
     return Errors.lastAdminProtected();
   }

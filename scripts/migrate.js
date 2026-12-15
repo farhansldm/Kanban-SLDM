@@ -61,6 +61,7 @@ const isDirectRun =
   process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isDirectRun) {
+  if (fs.existsSync('.env')) process.loadEnvFile('.env');
   const dbPath = process.env.SQLITE_DB_PATH || './data/sldm-kanban.db';
   const db = new NodeD1Database(dbPath);
   try {

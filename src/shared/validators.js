@@ -498,7 +498,10 @@ export function validateTaskCreate(body) {
   const dueDate = validateCalendarDate(body.dueDate);
   const link = validateSafeHttpUrl(body.link);
 
-  const isBlocked = Boolean(body.isBlocked);
+  if (body.isBlocked !== undefined && typeof body.isBlocked !== 'boolean') {
+    throw Errors.validation('Blocked must be a boolean.');
+  }
+  const isBlocked = status !== TASK_STATUS.DONE && Boolean(body.isBlocked);
   const rawBlockedReason =
     typeof body.blockedReason === 'string' ? body.blockedReason.trim() : '';
   if (rawBlockedReason.length > LIMITS.TASK_BLOCKED_REASON_MAX) {

@@ -31,6 +31,8 @@ const EXPECTED_TABLES = [
 ];
 
 const EXPECTED_TRIGGERS = [
+  'trg_people_open_work',
+  'trg_projects_restore_owner',
   'trg_people_protect_last_admin_delete',
   'trg_people_protect_last_admin_update',
   'trg_tasks_guard_active_assignee_insert',
@@ -178,11 +180,13 @@ const isDirectRun =
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isDirectRun) {
+  if (fs.existsSync('.env')) process.loadEnvFile('.env');
   const { dbPath, snapshotPath } = parseCliArgs(process.argv);
   const referenceSnapshot = snapshotPath
     ? JSON.parse(fs.readFileSync(path.resolve(snapshotPath), 'utf-8'))
     : null;
 
+  if (!fs.existsSync(dbPath)) throw new Error('Verification database does not exist.');
   const db = new NodeD1Database(dbPath);
   try {
     const report = await verifyWorkspaceIntegrity(db, referenceSnapshot);

@@ -207,6 +207,16 @@ export function restoreWorkspaceSnapshot(db, snapshot) {
     }
 
     // 8. Finalize inactive staff states and archived project timestamps
+    const finalizeArchivedProjectStmt = db.sqlite.prepare(
+      'UPDATE projects SET archived_at = ?, updated_at = ? WHERE id = ?'
+    );
+    for (const prj of projects) {
+      if (prj.archived_at) {
+        finalizeArchivedProjectStmt.run(prj.archived_at, prj.updated_at, prj.id);
+      }
+    }
+
+    // 9. Verify zero foreign-key violations before committing
     const finalizeInactivePersonStmt = db.sqlite.prepare(
       `UPDATE people
        SET status = 'inactive', deactivated_at = ?, updated_at = ?
@@ -222,16 +232,6 @@ export function restoreWorkspaceSnapshot(db, snapshot) {
       }
     }
 
-    const finalizeArchivedProjectStmt = db.sqlite.prepare(
-      'UPDATE projects SET archived_at = ?, updated_at = ? WHERE id = ?'
-    );
-    for (const prj of projects) {
-      if (prj.archived_at) {
-        finalizeArchivedProjectStmt.run(prj.archived_at, prj.updated_at, prj.id);
-      }
-    }
-
-    // 9. Verify zero foreign-key violations before committing
     const fkViolations = db.sqlite.pragma('foreign_key_check');
     if (fkViolations.length > 0) {
       throw new Error(
@@ -256,7 +256,7 @@ export function restoreWorkspaceSnapshot(db, snapshot) {
 
 function parseCliArgs(argv) {
   let inPath = null;
-  let dbPath = process.env.SQLITE_DB_PATH || './data/sldm-kanban-staging.db';
+  let dbPath = './data/sldm-kanban-staging.db';
   let confirmProd = false;
 
   for (let i = 2; i < argv.length; i += 1) {
@@ -278,6 +278,7 @@ const isDirectRun =
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isDirectRun) {
+  if (fs.existsSync('.env')) process.loadEnvFile('.env');
   const { inPath, dbPath, confirmProd } = parseCliArgs(process.argv);
   if (!inPath) {
     console.error(
@@ -286,9 +287,13 @@ if (isDirectRun) {
     process.exit(1);
   }
 
-  if (process.env.ENVIRONMENT === 'production' && !confirmProd) {
+  const livePath = path.resolve(process.env.SQLITE_DB_PATH || './data/sldm-kanban.db');
+  const isLive = path.resolve(dbPath) === livePath ||
+    (fs.existsSync(dbPath) && fs.existsSync(livePath) &&
+      fs.realpathSync(dbPath) === fs.realpathSync(livePath));
+  if (isLive && !confirmProd) {
     console.error(
-      '[db:restore] Refusing to restore over ENVIRONMENT=production without --confirm-production-restore.'
+      '[db:restore] Refusing to restore over the configured live database without --confirm-production-restore.'
     );
     process.exit(1);
   }

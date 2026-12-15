@@ -273,7 +273,7 @@ function buildBoardFilterClause(filters, actorId, todayDate, staleCutoffIso) {
       `EXISTS (
         SELECT 1 FROM project_labels pl
         WHERE pl.project_id = pr.id
-          AND lower(pl.label) = lower(?)
+          AND pl.label = ? COLLATE NOCASE
       )`
     );
     params.push(filters.label);
@@ -472,12 +472,12 @@ export async function listBoardTasks(db, filters, actorId) {
 export async function createTask(db, payload, actorId) {
   // 1. Idempotency check: prevent duplicate creates after an interrupted connection
   const existing = await db
-    .prepare('SELECT id, create_fingerprint FROM tasks WHERE id = ? LIMIT 1')
+    .prepare('SELECT id, created_by, create_fingerprint FROM tasks WHERE id = ? LIMIT 1')
     .bind(payload.id)
     .first();
 
   if (existing) {
-    if (existing.create_fingerprint === payload.createFingerprint) {
+    if (existing.created_by === actorId && existing.create_fingerprint === payload.createFingerprint) {
       const task = await getTaskDetail(db, payload.id);
       return { task, created: false };
     }
@@ -520,7 +520,9 @@ export async function createTask(db, payload, actorId) {
           id, project_id, title, description, assignee_id, status,
           due_date, link, is_blocked, blocked_reason, create_fingerprint,
           created_by, created_at, updated_at, last_stage_change_at, completed_at, version
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
+        ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1
+          WHERE EXISTS (SELECT 1 FROM people WHERE id = ? AND status = 'active')
+          ON CONFLICT(id) DO NOTHING`
       )
       .bind(
         payload.id,
@@ -538,7 +540,8 @@ export async function createTask(db, payload, actorId) {
         now,
         now,
         now,
-        completedAt
+        completedAt,
+        actorId
       ),
     db
       .prepare(
@@ -546,7 +549,7 @@ export async function createTask(db, payload, actorId) {
           id, task_id, actor_id, event_type,
           old_status, new_status, old_assignee_id, new_assignee_id,
           task_version, created_at
-        ) VALUES (?, ?, ?, ?, NULL, ?, NULL, ?, 1, ?)`
+        ) SELECT ?, ?, ?, ?, NULL, ?, NULL, ?, 1, ? WHERE changes() = 1`
       )
       .bind(
         eventId,
@@ -559,7 +562,16 @@ export async function createTask(db, payload, actorId) {
       ),
   ];
 
-  await runAtomicBatch(db, statements);
+  const [insert] = await runAtomicBatch(db, statements);
+  if (!insert.meta.changes) {
+    const winner = await db.prepare('SELECT created_by, create_fingerprint FROM tasks WHERE id = ?')
+      .bind(payload.id).first();
+    if (!winner) throw Errors.forbidden();
+    if (winner.created_by !== actorId || winner.create_fingerprint !== payload.createFingerprint) {
+      throw Errors.idempotencyMismatch(payload.id);
+    }
+    return { task: await getTaskDetail(db, payload.id), created: false };
+  }
   const task = await getTaskDetail(db, payload.id);
   return { task, created: true };
 }
@@ -632,7 +644,7 @@ export async function updateTask(db, taskId, patch, actorId) {
   // Blocker handling: completing a card clears blockers unless explicitly set
   let nextIsBlocked =
     patch.isBlocked !== undefined ? patch.isBlocked : Boolean(current.is_blocked);
-  if (nextStatus === TASK_STATUS.DONE && patch.isBlocked === undefined) {
+  if (nextStatus === TASK_STATUS.DONE) {
     nextIsBlocked = false;
   }
   let nextBlockedReason =

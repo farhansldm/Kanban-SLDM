@@ -65,9 +65,6 @@ export async function ensureBootstrapAdminIfEmpty(db, env) {
   const email = normalizeEmail(env.bootstrapAdminEmail);
   if (!email || !email.includes('@')) return;
 
-  const existing = await db.prepare('SELECT COUNT(*) AS count FROM people').first();
-  if (existing && Number(existing.count) > 0) return;
-
   const now = utcNowIso();
   const id = generateId('per');
   const displayName = (env.bootstrapAdminName || 'SLDM Admin').slice(0, 120);
@@ -78,7 +75,8 @@ export async function ensureBootstrapAdminIfEmpty(db, env) {
         id, email, display_name, role, status,
         provider_issuer, provider_subject, invited_by,
         activated_at, deactivated_at, created_at, updated_at
-      ) VALUES (?, ?, ?, 'admin', 'pending', NULL, NULL, NULL, NULL, NULL, ?, ?)`
+      ) SELECT ?, ?, ?, 'admin', 'pending', NULL, NULL, NULL, NULL, NULL, ?, ?
+        WHERE NOT EXISTS (SELECT 1 FROM people)`
     )
     .bind(id, email, displayName, now, now)
     .run();
@@ -568,6 +566,5 @@ export async function updatePerson(db, personId, patch, actorId) {
 
   await runAtomicBatch(db, statements);
 
-  const { people } = await listPeople(db);
-  return people.find((p) => p.id === personId) || (await getPersonById(db, personId));
+  return getPersonById(db, personId);
 }
