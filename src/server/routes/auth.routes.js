@@ -1,0 +1,171 @@
+/**
+ * SLDM Kanban — Authentication Routes (`/auth/*`)
+ *
+ * - GET  /auth/config        -> Public sign-in provider configuration
+ * - GET  /auth/google/login  -> Starts Google Workspace OIDC + PKCE redirect
+ * - GET  /auth/callback      -> Validates OIDC state & ID token, binds invite, sets HttpOnly cookie
+ * - POST /auth/dev-login     -> Isolated test login (404 in staging & production)
+ * - POST /auth/logout        -> Revokes session digest & clears HttpOnly cookie
+ */
+
+import { Hono } from 'hono';
+import { AppError, Errors } from '../../shared/errors.js';
+import { validateEmail } from '../../shared/validators.js';
+import {
+  createGoogleAuthorizationUrl,
+  sanitizeReturnToPath,
+  verifyGoogleCallback,
+} from '../auth/google-oidc.js';
+import {
+  issueSessionForPerson,
+  serializeClearSessionCookie,
+} from '../auth/session.js';
+import {
+  authenticateVerifiedIdentity,
+  ensureBootstrapAdminIfEmpty,
+} from '../db/repositories/people.repo.js';
+import { revokeSessionByDigest } from '../db/repositories/sessions.repo.js';
+
+export const authRoutes = new Hono();
+
+/**
+ * GET /auth/config
+ * Returns available sign-in capabilities for the Login screen.
+ */
+authRoutes.get('/config', async (c) => {
+  const db = c.get('db');
+  const env = c.get('appEnv');
+
+  await ensureBootstrapAdminIfEmpty(db, env);
+
+  return c.json({
+    googleConfigured: env.googleConfigured,
+    allowedHostedDomain: env.googleAllowedHd,
+    devAuthEnabled: env.devAuthEnabled,
+    environment: env.environment,
+  });
+});
+
+/**
+ * GET /auth/google/login
+ * Redirects user to Google Workspace OIDC consent/account chooser with PKCE + state.
+ */
+authRoutes.get('/google/login', async (c) => {
+  const db = c.get('db');
+  const env = c.get('appEnv');
+  const returnTo = sanitizeReturnToPath(c.req.query('returnTo') || '/');
+
+  const authorizationUrl = await createGoogleAuthorizationUrl(db, env, returnTo);
+  return c.redirect(authorizationUrl, 302);
+});
+
+/**
+ * GET /auth/callback
+ * OIDC Redirect URI handler. Validates state, exchanges code, verifies ID token,
+ * matches/activates SLDM membership, sets HttpOnly session cookie, and redirects.
+ */
+authRoutes.get('/callback', async (c) => {
+  const db = c.get('db');
+  const env = c.get('appEnv');
+
+  try {
+    await ensureBootstrapAdminIfEmpty(db, env);
+
+    const verifiedIdentity = await verifyGoogleCallback(db, env, {
+      code: c.req.query('code') || null,
+      state: c.req.query('state') || null,
+      error: c.req.query('error') || null,
+    });
+
+    const person = await authenticateVerifiedIdentity(db, verifiedIdentity);
+
+    const { cookieHeader } = await issueSessionForPerson(db, env, person.id, {
+      userAgent: c.req.header('user-agent') || null,
+      ipAddress: c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for') || null,
+    });
+
+    c.header('Set-Cookie', cookieHeader);
+    return c.redirect(verifiedIdentity.returnTo || '/', 302);
+  } catch (err) {
+    const appErr =
+      err instanceof AppError
+        ? err
+        : Errors.oauthStateInvalid('Unable to complete sign-in. Please try again.');
+
+    c.header('Set-Cookie', serializeClearSessionCookie(env));
+    const loginRedirect = new URL('/login', new URL(c.req.url).origin);
+    loginRedirect.searchParams.set('authError', appErr.code);
+    loginRedirect.searchParams.set('message', appErr.message);
+    return c.redirect(`${loginRedirect.pathname}${loginRedirect.search}`, 302);
+  }
+});
+
+/**
+ * POST /auth/dev-login
+ * Local development & automated integration test sign-in endpoint.
+ * Strictly disabled (returns 404) whenever `env.devAuthEnabled` is false.
+ */
+authRoutes.post('/dev-login', async (c) => {
+  const env = c.get('appEnv');
+  if (!env.devAuthEnabled) {
+    throw Errors.notFound('Endpoint');
+  }
+
+  const db = c.get('db');
+  await ensureBootstrapAdminIfEmpty(db, env);
+
+  let body;
+  try {
+    body = await c.req.json();
+  } catch {
+    throw Errors.validation('Expected JSON request body with email.');
+  }
+
+  const email = validateEmail(body && body.email);
+
+  const existing = await db
+    .prepare('SELECT provider_issuer, provider_subject, display_name FROM people WHERE email = ?')
+    .bind(email)
+    .first();
+
+  const issuer =
+    (existing && existing.provider_issuer) || 'https://dev-auth.sldm.local';
+  const subject =
+    (existing && existing.provider_subject) || `dev-sub-${email}`;
+
+  const person = await authenticateVerifiedIdentity(db, {
+    issuer,
+    subject,
+    email,
+    displayName: (body && body.displayName) || (existing && existing.display_name) || '',
+  });
+
+  const { cookieHeader, session } = await issueSessionForPerson(db, env, person.id, {
+    userAgent: c.req.header('user-agent') || 'dev-auth',
+    ipAddress: '127.0.0.1',
+  });
+
+  c.header('Set-Cookie', cookieHeader);
+  return c.json({
+    authenticated: true,
+    user: person,
+    csrfToken: session.csrfToken,
+  });
+});
+
+/**
+ * POST /auth/logout
+ * Ends the server session and clears the HttpOnly session cookie.
+ */
+authRoutes.post('/logout', async (c) => {
+  const db = c.get('db');
+  const env = c.get('appEnv');
+  const tokenDigest = c.get('tokenDigest');
+
+  if (tokenDigest) {
+    await revokeSessionByDigest(db, tokenDigest);
+  }
+
+  c.header('Set-Cookie', serializeClearSessionCookie(env));
+  return c.json({ ok: true });
+});

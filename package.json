@@ -1,0 +1,56 @@
+{
+  "name": "sldm-kanban",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SLDM Kanban — Private work board for Websites, Marketing, and in-house SEO (Pure React.js + Hono + SQLite/D1)",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "node scripts/migrate.js && concurrently -n api,web -c cyan,green \"npm run dev:api\" \"npm run dev:client\"",
+    "dev:api": "node --watch src/server/node-server.js",
+    "dev:client": "vite",
+    "build": "vite build",
+    "start": "node src/server/node-server.js --production",
+    "cf:dev": "npm run build && wrangler dev",
+    "cf:deploy:staging": "npm run build && wrangler deploy --env staging",
+    "cf:deploy:prod": "npm run build && wrangler deploy --env production",
+    "db:migrate": "node scripts/migrate.js",
+    "db:migrate:d1:local": "wrangler d1 migrations apply sldm-kanban-db --local",
+    "db:migrate:d1:staging": "wrangler d1 migrations apply sldm-kanban-staging --env staging --remote",
+    "db:migrate:d1:prod": "wrangler d1 migrations apply sldm-kanban-prod --env production --remote",
+    "db:backup": "node scripts/backup-export.js",
+    "db:restore": "node scripts/backup-restore.js",
+    "db:verify": "node scripts/backup-verify.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "lint": "eslint . --max-warnings=0"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.12",
+    "better-sqlite3": "^13.2.0",
+    "hono": "^5.0.3",
+    "jose": "^5.9.6",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  }
+}

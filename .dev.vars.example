@@ -1,0 +1,16 @@
+# ============================================================================
+# SLDM Kanban — Cloudflare Workers Local Secrets (.dev.vars)
+# Copy to .dev.vars when running `npm run cf:dev` (Wrangler).
+# For staging/production, set secrets via `wrangler secret put <KEY>`.
+# ============================================================================
+
+ENVIRONMENT=development
+APP_ORIGIN=http://localhost:8787
+SESSION_TTL_HOURS=168
+GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-google-oauth-client-secret
+GOOGLE_REDIRECT_URI=http://localhost:8787/auth/callback
+GOOGLE_ALLOWED_HD=
+ENABLE_DEV_AUTH=false
+
+BOOTSTRAP_ADMIN_EMAIL=
