@@ -9,6 +9,8 @@
  */
 
 import { Hono } from 'hono';
+import { getCookie, setCookie } from 'hono/cookie';
+import { timingSafeEqualString } from '../auth/crypto.js';
 import { AppError, Errors } from '../../shared/errors.js';
 import { validateEmail } from '../../shared/validators.js';
 import {
@@ -56,6 +58,9 @@ authRoutes.get('/google/login', async (c) => {
   const returnTo = sanitizeReturnToPath(c.req.query('returnTo') || '/');
 
   const authorizationUrl = await createGoogleAuthorizationUrl(db, env, returnTo);
+  setCookie(c, 'sldm_oauth', new URL(authorizationUrl).searchParams.get('state'), {
+    httpOnly: true, secure: env.isSecureCookie, sameSite: 'Lax', path: '/auth/callback', maxAge: 600,
+  });
   return c.redirect(authorizationUrl, 302);
 });
 
@@ -69,14 +74,20 @@ authRoutes.get('/callback', async (c) => {
   const env = c.get('appEnv');
 
   try {
-    await ensureBootstrapAdminIfEmpty(db, env);
-
+    const state = c.req.query('state');
+    if (!env.googleConfigured || !timingSafeEqualString(getCookie(c, 'sldm_oauth'), state)) {
+      throw Errors.oauthStateInvalid();
+    }
+    setCookie(c, 'sldm_oauth', '', {
+      httpOnly: true, secure: env.isSecureCookie, sameSite: 'Lax', path: '/auth/callback', maxAge: 0,
+    });
     const verifiedIdentity = await verifyGoogleCallback(db, env, {
       code: c.req.query('code') || null,
       state: c.req.query('state') || null,
       error: c.req.query('error') || null,
     });
 
+    await ensureBootstrapAdminIfEmpty(db, env);
     const person = await authenticateVerifiedIdentity(db, verifiedIdentity);
 
     const { cookieHeader } = await issueSessionForPerson(db, env, person.id, {
@@ -84,7 +95,7 @@ authRoutes.get('/callback', async (c) => {
       ipAddress: c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for') || null,
     });
 
-    c.header('Set-Cookie', cookieHeader);
+    c.header('Set-Cookie', cookieHeader, { append: true });
     return c.redirect(verifiedIdentity.returnTo || '/', 302);
   } catch (err) {
     const appErr =
@@ -92,10 +103,8 @@ authRoutes.get('/callback', async (c) => {
         ? err
         : Errors.oauthStateInvalid('Unable to complete sign-in. Please try again.');
 
-    c.header('Set-Cookie', serializeClearSessionCookie(env));
     const loginRedirect = new URL('/login', new URL(c.req.url).origin);
     loginRedirect.searchParams.set('authError', appErr.code);
-    loginRedirect.searchParams.set('message', appErr.message);
     return c.redirect(`${loginRedirect.pathname}${loginRedirect.search}`, 302);
   }
 });

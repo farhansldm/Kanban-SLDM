@@ -26,9 +26,8 @@ export async function csrfProtectionMiddleware(c, next) {
 
   const originHeader = c.req.header('origin');
   if (originHeader) {
-    const reqOrigin = new URL(c.req.url).origin;
     const appEnv = c.get('appEnv');
-    const allowedOrigins = new Set([reqOrigin, appEnv.appOrigin]);
+    const allowedOrigins = new Set([appEnv.appOrigin]);
     if (appEnv.environment === 'development' || appEnv.environment === 'test') {
       allowedOrigins.add('http://localhost:5173');
       allowedOrigins.add('http://127.0.0.1:5173');

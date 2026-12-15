@@ -14,8 +14,15 @@ export function LoginPage({
   const [isSubmittingDev, setIsSubmittingDev] = useState(false);
   const [loginError, setLoginError] = useState(null);
 
-  const oauthErrorMessage = searchParams?.get('message') || null;
-  const oauthErrorCode = searchParams?.get('authError') || null;
+  const messages = {
+    UNINVITED_ACCOUNT: 'Ask an admin to invite your work email.',
+    INACTIVE_ACCOUNT: 'Your workspace account is inactive. Contact an admin.',
+    HOSTED_DOMAIN_DENIED: 'Sign in with your organization’s Google Workspace account.',
+    IDENTITY_MISMATCH: 'Contact an admin to confirm your linked work account.',
+  };
+  const code = searchParams?.get('authError');
+  const oauthErrorCode = Object.hasOwn(messages, code) ? code : null;
+  const oauthErrorMessage = code ? messages[oauthErrorCode] || 'Sign-in failed. Please try again.' : null;
 
   useEffect(() => {
     let cancelled = false;

@@ -21,6 +21,7 @@ export function OffboardStaffModal({
   onClose,
   onConfirmDeactivate,
 }) {
+  const [loadFailed, setLoadFailed] = useState(false);
   const [openTasks, setOpenTasks] = useState([]);
   const [isLoadingTasks, setIsLoadingTasks] = useState(false);
   const [action, setAction] = useState(OFFBOARD_TASK_ACTIONS.RETURN_TO_PENDING);
@@ -36,6 +37,7 @@ export function OffboardStaffModal({
     setReassignToId(eligibleReplacements[0]?.id || '');
 
     let cancelled = false;
+    setLoadFailed(false);
     setIsLoadingTasks(true);
     peopleApi
       .getOpenTasks(person.id)
@@ -46,6 +48,7 @@ export function OffboardStaffModal({
       })
       .catch(() => {
         if (!cancelled) {
+          setLoadFailed(true);
           setOpenTasks([]);
         }
       })
@@ -63,7 +66,7 @@ export function OffboardStaffModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!person) return;
+    if (!person || loadFailed || isLoadingTasks) return;
 
     const payload = { status: 'inactive' };
     if (openTasks.length > 0) {
@@ -98,6 +101,7 @@ export function OffboardStaffModal({
             form="offboard-staff-form"
             disabled={
               isSubmitting ||
+              loadFailed ||
               isLoadingTasks ||
               (openTasks.length > 0 &&
                 action === OFFBOARD_TASK_ACTIONS.REASSIGN &&
@@ -122,7 +126,9 @@ export function OffboardStaffModal({
             </p>
           ) : null}
 
-          {isLoadingTasks ? (
+          {loadFailed ? (
+            <p role="alert">Could not check assignments. Close and reopen this dialog to retry.</p>
+          ) : isLoadingTasks ? (
             <p className="py-4 text-xs text-slate-500">
               Checking open task assignments across active projects…
             </p>

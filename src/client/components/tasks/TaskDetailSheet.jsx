@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -40,6 +40,8 @@ export function TaskDetailSheet({
   onClose,
   onTaskUpdated,
 }) {
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
   const [baseTask, setBaseTask] = useState(null);
   const [draft, setDraft] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -56,13 +58,14 @@ export function TaskDetailSheet({
     setConflictServerTask(null);
     try {
       const data = await tasksApi.getDetail(id, signal);
+      if (signal?.aborted) return;
       setBaseTask(data.task);
       setDraft(extractDraftFromTask(data.task));
     } catch (err) {
       if (err && err.name === 'AbortError') return;
       setLoadError(err);
     } finally {
-      setIsLoading(false);
+      if (!signal?.aborted) setIsLoading(false);
     }
   }, []);
 
@@ -84,7 +87,7 @@ export function TaskDetailSheet({
     const handleEscape = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        closeRef.current();
       }
     };
     window.addEventListener('keydown', handleEscape);
@@ -94,7 +97,7 @@ export function TaskDetailSheet({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleEscape);
     };
-  }, [taskId, loadTask, onClose]);
+  }, [taskId, loadTask]);
 
   if (!taskId) return null;
 

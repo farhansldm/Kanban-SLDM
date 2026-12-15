@@ -39,7 +39,10 @@ export function sanitizeReturnToPath(rawReturnTo) {
   if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
     return '/';
   }
-  return trimmed.slice(0, 500);
+  if (trimmed.length > 500 || /[\r\n\t]/.test(trimmed)) return '/';
+  const target = new URL(trimmed, 'https://workspace.invalid');
+  if (!['/', '/people', '/projects'].includes(target.pathname)) return '/';
+  return target.pathname + target.search;
 }
 
 /**
@@ -116,15 +119,9 @@ export async function verifyGoogleCallback(db, env, callbackParams) {
   const now = utcNowIso();
 
   const storedState = await db
-    .prepare('SELECT state_digest, code_verifier, return_to, expires_at FROM oauth_states WHERE state_digest = ?')
+    .prepare('DELETE FROM oauth_states WHERE state_digest = ? RETURNING code_verifier, return_to, expires_at')
     .bind(stateDigest)
     .first();
-
-  // Always delete the state immediately so replay attempts fail
-  await db
-    .prepare('DELETE FROM oauth_states WHERE state_digest = ?')
-    .bind(stateDigest)
-    .run();
 
   if (!storedState || storedState.expires_at <= now) {
     throw Errors.oauthStateInvalid();
@@ -147,6 +144,7 @@ export async function verifyGoogleCallback(db, env, callbackParams) {
       accept: 'application/json',
     },
     body: tokenBody.toString(),
+    signal: AbortSignal.timeout(10000),
   });
 
   if (!tokenResp.ok) {
@@ -163,6 +161,8 @@ export async function verifyGoogleCallback(db, env, callbackParams) {
     const { payload } = await jwtVerify(tokenJson.id_token, googleJwks, {
       issuer: [...AUTH_CONSTANTS.GOOGLE_ISSUERS],
       audience: env.googleClientId,
+      algorithms: ['RS256'],
+      requiredClaims: ['exp', 'iat', 'sub'],
     });
     verifiedPayload = payload;
   } catch {

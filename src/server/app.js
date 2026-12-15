@@ -8,6 +8,7 @@
  */
 
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { AppError, ERROR_CODES } from '../shared/errors.js';
 import { mapDatabaseError } from './db/client.js';
 import { resolveServerEnv } from './env.js';
@@ -45,6 +46,11 @@ export function createKanbanApp(adapters) {
   // 2. Global HTTP security headers
   app.use('*', securityHeadersMiddleware);
 
+  app.use('*', bodyLimit({
+    maxSize: 128 * 1024,
+    onError: (c) => c.json({ error: { code: ERROR_CODES.VALIDATION_ERROR, message: 'Request too large.' } }, 413),
+  }));
+
   // 3. Lightweight health check for hosting probes & deployment verification
   app.get('/api/health', async (c) => {
     const db = c.get('db');
@@ -70,6 +76,7 @@ export function createKanbanApp(adapters) {
   app.route('/api/tasks', tasksRoutes);
 
   // 6. Clean JSON 404 for unknown /api or /auth paths
+  app.all('/auth/*', (c) => c.json({ error: { code: ERROR_CODES.NOT_FOUND, message: 'Unknown sign-in route.' } }, 404));
   app.all('/api/*', (c) =>
     c.json(
       {

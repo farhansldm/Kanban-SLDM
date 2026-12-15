@@ -36,18 +36,16 @@ export async function exportWorkspaceSnapshot(db) {
     { results: projectLabels },
     { results: tasks },
     { results: taskEvents },
-  ] = await Promise.all([
-    db.prepare('SELECT * FROM people ORDER BY created_at ASC, id ASC').all(),
-    db.prepare('SELECT * FROM projects ORDER BY created_at ASC, id ASC').all(),
+  ] = await db.batch([
+    db.prepare('SELECT * FROM people ORDER BY created_at ASC, id ASC'),
+    db.prepare('SELECT * FROM projects ORDER BY created_at ASC, id ASC'),
     db
       .prepare(
         'SELECT * FROM project_labels ORDER BY project_id ASC, label COLLATE NOCASE ASC'
-      )
-      .all(),
-    db.prepare('SELECT * FROM tasks ORDER BY created_at ASC, id ASC').all(),
+      ),
+    db.prepare('SELECT * FROM tasks ORDER BY created_at ASC, id ASC'),
     db
-      .prepare('SELECT * FROM task_events ORDER BY created_at ASC, task_version ASC, id ASC')
-      .all(),
+      .prepare('SELECT * FROM task_events ORDER BY created_at ASC, task_version ASC, id ASC'),
   ]);
 
   const tables = {
@@ -99,14 +97,16 @@ const isDirectRun =
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isDirectRun) {
+  if (fs.existsSync('.env')) process.loadEnvFile('.env');
   const { dbPath, outPath } = parseCliArgs(process.argv);
+  if (!fs.existsSync(dbPath)) throw new Error('Backup source database does not exist.');
   const db = new NodeD1Database(dbPath);
   try {
     const snapshot = await exportWorkspaceSnapshot(db);
     const resolvedOut = path.resolve(outPath);
     fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
     fs.writeFileSync(resolvedOut, `${JSON.stringify(snapshot, null, 2)}
-`, 'utf-8');
+`, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
     console.log(`[db:backup] Exported snapshot from ${dbPath} -> ${resolvedOut}`);
     console.log('[db:backup] Counts:', JSON.stringify(snapshot.counts));
     console.log(`[db:backup] SHA-256: ${snapshot.checksumSha256}`);
