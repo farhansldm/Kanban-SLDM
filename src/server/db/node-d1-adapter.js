@@ -15,6 +15,21 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Keep compiled SQL local to its connection. Bound values and results are never cached.
+const statementCaches = new WeakMap();
+function cachedStatement(sqlite, sql) {
+  let cache = statementCaches.get(sqlite);
+  if (!cache) {
+    cache = new Map();
+    statementCaches.set(sqlite, cache);
+  }
+  if (!cache.has(sql)) {
+    if (cache.size >= 128) cache.delete(cache.keys().next().value);
+    cache.set(sql, sqlite.prepare(sql));
+  }
+  return cache.get(sql);
+}
+
 class NodeD1PreparedStatement {
   /**
    * @param {import('better-sqlite3').Database} sqlite
@@ -41,7 +56,7 @@ class NodeD1PreparedStatement {
   }
 
   _executeSync() {
-    const stmt = this._sqlite.prepare(this._sql);
+    const stmt = cachedStatement(this._sqlite, this._sql);
     if (stmt.reader) {
       const rows = stmt.all(...this._params);
       return {
@@ -64,7 +79,7 @@ class NodeD1PreparedStatement {
   }
 
   async first(colName) {
-    const stmt = this._sqlite.prepare(this._sql);
+    const stmt = cachedStatement(this._sqlite, this._sql);
     const row = stmt.get(...this._params) ?? null;
     if (!row) return null;
     if (colName !== undefined) {
@@ -104,7 +119,7 @@ export class NodeD1Database {
   }
 
   /**
-   * Executes all statements inside a single atomic SQLite IMMEDIATE transaction.
+   * Executes all statements inside a single atomic SQLite transaction.
    * If any statement fails (constraint, trigger RAISE(ABORT), etc.), every prior
    * statement in the batch rolls back cleanly—matching Cloudflare D1 `db.batch()`.
    * @param {Array<NodeD1PreparedStatement>} statements
@@ -120,7 +135,9 @@ export class NodeD1Database {
       }
       return outputs;
     });
-    return tx.immediate(statements);
+    // A board read needs a consistent snapshot without reserving the writer lock.
+    const readsOnly = statements.every(s => cachedStatement(this.sqlite, s._sql).readonly);
+    return readsOnly ? tx.deferred(statements) : tx.immediate(statements);
   }
 
   async exec(rawSql) {

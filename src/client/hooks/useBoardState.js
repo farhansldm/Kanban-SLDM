@@ -37,6 +37,7 @@ export function useBoardState(filters) {
   const [error, setError] = useState(null);
 
   const abortRef = useRef(null);
+  const pageRef = useRef(null);
 
   const buildBaseQuery = useCallback(
     () => ({
@@ -67,6 +68,9 @@ export function useBoardState(filters) {
       if (abortRef.current) {
         abortRef.current.abort();
       }
+      pageRef.current?.abort();
+      pageRef.current = null;
+      setLoadingMoreStatus(null);
       const controller = new AbortController();
       abortRef.current = controller;
 
@@ -79,6 +83,7 @@ export function useBoardState(filters) {
 
       try {
         const data = await tasksApi.listBoard(buildBaseQuery(), controller.signal);
+        if (controller.signal.aborted) return;
         setColumns(data.columns);
         setTotalMatchingCards(data.totalMatchingCards || 0);
         setActiveProject(data.activeProject || null);
@@ -101,6 +106,7 @@ export function useBoardState(filters) {
   useEffect(() => {
     fetchBoard({ background: false });
     return () => {
+      pageRef.current?.abort();
       if (abortRef.current) {
         abortRef.current.abort();
       }
@@ -118,6 +124,9 @@ export function useBoardState(filters) {
         return;
       }
 
+      if (pageRef.current || isRefreshing || isLoading) return;
+      const controller = new AbortController();
+      pageRef.current = controller;
       setLoadingMoreStatus(status);
       try {
         const cursorParamMap = {
@@ -127,9 +136,11 @@ export function useBoardState(filters) {
         };
         const query = {
           ...buildBaseQuery(),
+          column: status,
           [cursorParamMap[status]]: targetCol.nextCursor,
         };
-        const data = await tasksApi.listBoard(query);
+        const data = await tasksApi.listBoard(query, controller.signal);
+        if (controller.signal.aborted) return;
         const nextCol = data.columns[status];
 
         setColumns((prev) => {
@@ -143,12 +154,19 @@ export function useBoardState(filters) {
             },
           };
         });
+      } catch (err) {
+        if (!controller.signal.aborted) setError(err);
       } finally {
-        setLoadingMoreStatus(null);
+        if (pageRef.current === controller) {
+          pageRef.current = null;
+          setLoadingMoreStatus(null);
+        }
       }
     },
-    [columns, loadingMoreStatus, buildBaseQuery]
+    [columns, loadingMoreStatus, buildBaseQuery, isRefreshing, isLoading]
   );
+
+  const refreshBoard = useCallback(() => fetchBoard({ background: true }), [fetchBoard]);
 
   return {
     columns,
@@ -159,7 +177,7 @@ export function useBoardState(filters) {
     isRefreshing,
     loadingMoreStatus,
     error,
-    refreshBoard: () => fetchBoard({ background: true }),
+    refreshBoard,
     loadMoreForColumn,
   };
 }

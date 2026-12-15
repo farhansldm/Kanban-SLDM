@@ -227,7 +227,7 @@ export function PeoplePage({
                         <span
                           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                             person.status === PERSON_STATUS.INACTIVE
-                              ? 'bg-slate-200 text-slate-500'
+                              ? 'bg-slate-200 text-slate-700'
                               : 'bg-slate-900 text-white'
                           }`}
                         >

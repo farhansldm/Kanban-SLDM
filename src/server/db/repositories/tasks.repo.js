@@ -43,7 +43,6 @@ const TASK_SELECT_COLUMNS = `
   t.link,
   t.is_blocked,
   t.blocked_reason,
-  t.create_fingerprint,
   t.created_by,
   t.created_at,
   t.updated_at,
@@ -116,15 +115,14 @@ async function fetchLabelsMapForProjects(db, projectIds) {
   const uniqueIds = Array.from(new Set(projectIds.filter(Boolean)));
   if (uniqueIds.length === 0) return map;
 
-  const placeholders = uniqueIds.map(() => '?').join(', ');
   const { results } = await db
     .prepare(
       `SELECT project_id, label
        FROM project_labels
-       WHERE project_id IN (${placeholders})
+       WHERE project_id IN (SELECT value FROM json_each(?))
        ORDER BY label COLLATE NOCASE ASC`
     )
-    .bind(...uniqueIds)
+    .bind(JSON.stringify(uniqueIds))
     .all();
 
   for (const row of results) {
@@ -280,8 +278,8 @@ function buildBoardFilterClause(filters, actorId, todayDate, staleCutoffIso) {
   }
 
   if (filters.search) {
-    const pattern = `%${filters.search}%`;
-    clauses.push('(t.title LIKE ? OR t.description LIKE ? OR pr.title LIKE ?)');
+    const pattern = '%' + filters.search.replace(/[!%_]/g, '!$&') + '%';
+    clauses.push("(t.title LIKE ? ESCAPE '!' OR t.description LIKE ? ESCAPE '!' OR pr.title LIKE ? ESCAPE '!')");
     params.push(pattern, pattern, pattern);
   }
 
@@ -317,7 +315,7 @@ export async function listBoardTasks(db, filters, actorId) {
 
   // If filtering by a specific projectId, verify the project exists and expose read-only status
   let activeProject = null;
-  if (filters.projectId) {
+  if (filters.projectId && !filters.column) {
     activeProject = await getProjectById(db, filters.projectId);
     if (!activeProject) {
       throw Errors.notFound('Project');
@@ -326,10 +324,12 @@ export async function listBoardTasks(db, filters, actorId) {
 
   const baseFilter = buildBoardFilterClause(filters, actorId, todayDate, staleCutoffIso);
 
+  const statuses = filters.column ? [filters.column] : TASK_STATUS_LIST;
+  const queries = [];
   const columns = {};
   const allFetchedRows = [];
 
-  for (const status of TASK_STATUS_LIST) {
+  for (const status of statuses) {
     const statusClauses = [...baseFilter.clauses, 't.status = ?'];
     const statusParams = [...baseFilter.params, status];
 
@@ -340,19 +340,6 @@ export async function listBoardTasks(db, filters, actorId) {
       statusClauses.push('t.completed_at >= ?');
       statusParams.push(doneCutoffIso);
     }
-
-    const countWhere = `WHERE ${statusClauses.join(' AND ')}`;
-    const countRow = await db
-      .prepare(
-        `SELECT COUNT(*) AS count
-         FROM tasks t
-         INNER JOIN projects pr ON pr.id = t.project_id
-         ${countWhere}`
-      )
-      .bind(...statusParams)
-      .first();
-
-    const totalCount = Number((countRow && countRow.count) || 0);
 
     const listClauses = [...statusClauses];
     const listParams = [...statusParams];
@@ -368,7 +355,7 @@ export async function listBoardTasks(db, filters, actorId) {
     const listWhere = `WHERE ${listClauses.join(' AND ')}`;
     const pageLimitPlusOne = filters.limit + 1;
 
-    const { results } = await db
+    queries.push(db
       .prepare(
         `SELECT ${TASK_SELECT_COLUMNS}
          FROM tasks t
@@ -379,9 +366,29 @@ export async function listBoardTasks(db, filters, actorId) {
          ORDER BY t.last_stage_change_at DESC, t.id ASC
          LIMIT ?`
       )
-      .bind(...listParams, pageLimitPlusOne)
-      .all();
+      .bind(...listParams, pageLimitPlusOne));
+  }
 
+  const countClauses = [...baseFilter.clauses];
+  const countParams = [...baseFilter.params];
+  if (filters.doneWindowDays) {
+    countClauses.push("(t.status != 'done' OR t.completed_at >= ?)");
+    countParams.push(new Date(nowMs - filters.doneWindowDays * 86400000).toISOString());
+  }
+  if (filters.column) {
+    countClauses.push('t.status = ?');
+    countParams.push(filters.column);
+  }
+  const countWhere = countClauses.length ? 'WHERE ' + countClauses.join(' AND ') : '';
+  queries.push(db.prepare(`SELECT t.status, COUNT(*) AS total FROM tasks t
+    INNER JOIN projects pr ON pr.id = t.project_id
+    ${countWhere} GROUP BY t.status`).bind(...countParams));
+
+  const pages = await db.batch(queries);
+  const counts = new Map(pages.pop().results.map(row => [row.status, Number(row.total)]));
+  for (const [index, status] of statuses.entries()) {
+    const { results } = pages[index];
+    const totalCount = counts.get(status) || 0;
     const hasMore = results.length > filters.limit;
     const pageRows = hasMore ? results.slice(0, filters.limit) : results;
     allFetchedRows.push(...pageRows);
@@ -412,7 +419,7 @@ export async function listBoardTasks(db, filters, actorId) {
   const formattedColumns = {};
   let totalMatchingCards = 0;
 
-  for (const status of TASK_STATUS_LIST) {
+  for (const status of statuses) {
     const col = columns[status];
     totalMatchingCards += col.totalCount;
     formattedColumns[status] = {
@@ -423,6 +430,8 @@ export async function listBoardTasks(db, filters, actorId) {
       items: col.rawRows.map((row) => mapTaskRow(row, labelsMap, todayDate, nowMs)),
     };
   }
+
+  if (filters.column) return { columns: formattedColumns };
 
   // Compute quick triage counts scoped to the current view/project/area (ignoring active triage chip)
   const triageScope = buildBoardFilterClause(

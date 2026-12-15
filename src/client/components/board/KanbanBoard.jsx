@@ -14,6 +14,12 @@ import { KanbanColumn } from './KanbanColumn.jsx';
  * - Mobile: use status tabs with counts so touch navigation is fast and readable.
  * - Show a clear message when filters return zero cards.
  */
+const wideBoard = window.matchMedia('(min-width: 1024px)');
+function subscribeLayout(listener) {
+  wideBoard.addEventListener('change', listener);
+  return () => wideBoard.removeEventListener('change', listener);
+}
+
 export function KanbanBoard({
   columns,
   totalMatchingCards,
@@ -31,6 +37,7 @@ export function KanbanBoard({
   onRetryLoad,
   onOpenNewTask,
 }) {
+  const desktop = React.useSyncExternalStore(subscribeLayout, () => wideBoard.matches);
   const [mobileStatusTab, setMobileStatusTab] = useState(TASK_STATUS.IN_PROGRESS);
   const [draggedTask, setDraggedTask] = useState(null);
 
@@ -147,7 +154,7 @@ export function KanbanBoard({
         </div>
       ) : null}
 
-      {/* Mobile Status Tabs (Visible < lg) */}
+      {!desktop ? (<>
       <div
         role="tablist"
         aria-label="Workflow stage tabs"
@@ -205,7 +212,7 @@ export function KanbanBoard({
         />
       </div>
 
-      {/* Desktop 3 Fixed Columns Side-by-Side (>= lg) */}
+      </>) : (
       <div className="hidden flex-1 grid-cols-3 items-start gap-4 lg:grid">
         {TASK_STATUS_LIST.map((status) => (
           <KanbanColumn
@@ -225,7 +232,7 @@ export function KanbanBoard({
             onDropCardOnStatus={handleDropCardOnStatus}
           />
         ))}
-      </div>
+      </div>)}
     </div>
   );
 }

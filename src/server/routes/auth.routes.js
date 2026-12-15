@@ -35,10 +35,7 @@ export const authRoutes = new Hono();
  * Returns available sign-in capabilities for the Login screen.
  */
 authRoutes.get('/config', async (c) => {
-  const db = c.get('db');
   const env = c.get('appEnv');
-
-  await ensureBootstrapAdminIfEmpty(db, env);
 
   return c.json({
     googleConfigured: env.googleConfigured,

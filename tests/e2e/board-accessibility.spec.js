@@ -51,7 +51,7 @@ test.describe('SLDM Kanban responsive UI, keyboard menu & filter persistence', (
     });
     await expect(card).toBeVisible();
 
-    const move = card.getByRole('button', { name: /Move card status/i });
+    const move = card.locator('xpath=ancestor::article').getByRole('button', { name: /Move card status/i });
     await expect(move).toHaveAccessibleName(/currently In Progress/);
     await move.press('ArrowDown');
     await page.getByRole('menuitem', { name: /^Done/i }).press('Enter');
@@ -77,4 +77,33 @@ test.describe('SLDM Kanban responsive UI, keyboard menu & filter persistence', (
     await expect(page.getByRole('status').filter({ hasText: /open in read-only mode/i })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Restore Project' })).toBeVisible();
   });
+});
+
+test('search waits for the complete phrase before refreshing the board', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Local development sign-in email').fill('maya@example.test');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const search = page.getByLabel('Search cards or projects');
+  await expect(search).toBeVisible();
+  const searches = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.pathname === '/api/tasks' && url.searchParams.has('q')) searches.push(url.searchParams.get('q'));
+  });
+  await search.pressSequentially('product page');
+  await expect(page).toHaveURL(/q=product(\+|%20)page/);
+  await expect.poll(() => searches).toEqual(['product page']);
+});
+
+test('failed sign-out keeps the session visible until the server confirms it', async ({ page, isMobile }) => {
+  await page.goto('/login');
+  await page.getByLabel('Local development sign-in email').fill('maya@example.test');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  if (isMobile) await page.getByLabel('Open navigation menu').click();
+  const signOut = page.getByRole('button', { name: 'Sign out' });
+  await page.route('**/auth/logout', route => route.abort(), { times: 1 });
+  await signOut.click();
+  await expect(page.getByText(/Sign-out was not confirmed/)).toBeVisible();
+  await signOut.click();
+  await expect(page.getByLabel('Local development sign-in email')).toBeVisible();
 });

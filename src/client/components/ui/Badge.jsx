@@ -31,7 +31,7 @@ export function AreaBadge({ area, className = '' }) {
 
 export function LabelPill({ label, active = false, onClick }) {
   const base =
-    'inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium transition-colors';
+    'inline-flex min-h-6 min-w-6 items-center rounded px-1.5 py-0.5 text-[11px] font-medium transition-colors';
   const tone = active
     ? 'bg-blue-600 text-white'
     : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80';

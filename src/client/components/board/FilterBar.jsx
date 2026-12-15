@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertOctagon,
   Clock,
@@ -31,6 +31,16 @@ export function FilterBar({
   onRefresh,
   onOpenNewTask,
 }) {
+  const [searchText, setSearchText] = useState(filters.q);
+  useEffect(() => { setSearchText(filters.q); }, [filters.q]);
+  useEffect(() => {
+    if (searchText.trim() === filters.q) return undefined;
+    const timer = window.setTimeout(() => {
+      onUpdateFilters({ q: searchText.trim() }, { replace: true });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchText, filters.q, onUpdateFilters]);
+
   const activeFilterFlag = hasActiveBoardFilters(filters);
   const selectableProjects = projects.filter(
     (p) => !p.isArchived || p.id === filters.projectId
@@ -127,8 +137,9 @@ export function FilterBar({
           <input
             ref={searchInputRef}
             type="search"
-            value={filters.q}
-            onChange={(e) => onUpdateFilters({ q: e.target.value })}
+            value={searchText}
+            maxLength={120}
+            onChange={(e) => setSearchText(e.target.value)}
             placeholder="Search cards or projects ( / )"
             aria-label="Search cards or projects"
             className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white"
@@ -236,7 +247,7 @@ export function FilterBar({
 
       {/* Third Row: Pilot Triage Quick-Filter Chips */}
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-[11px] font-medium text-slate-400">Triage:</span>
+        <span className="mr-1 text-[11px] font-medium text-slate-600">Triage:</span>
 
         <button
           type="button"

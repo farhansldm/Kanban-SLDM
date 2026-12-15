@@ -75,10 +75,11 @@ export function SessionProvider({ children, onAuthRevoked }) {
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
-    } finally {
-      setClientCsrfToken(null);
-      setUser(null);
+    } catch (error) {
+      if (error.httpStatus !== 401) throw error;
     }
+    setClientCsrfToken(null);
+    setUser(null);
   }, []);
 
   const clearSessionNotice = useCallback(() => {
