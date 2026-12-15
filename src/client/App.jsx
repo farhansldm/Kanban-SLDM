@@ -9,12 +9,17 @@ import {
 import { useRouter } from './hooks/useRouter.js';
 import { SessionProvider, useSession } from './hooks/useSession.jsx';
 import { WorkspaceLayout } from './components/layout/WorkspaceLayout.jsx';
-import { TaskCreateModal } from './components/tasks/TaskCreateModal.jsx';
 import { ToastRegion } from './components/ui/ToastRegion.jsx';
-import { BoardPage } from './pages/BoardPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
-import { PeoplePage } from './pages/PeoplePage.jsx';
-import { ProjectsPage } from './pages/ProjectsPage.jsx';
+
+const BoardPage = React.lazy(() => import('./pages/BoardPage.jsx')
+  .then(module => ({ default: module.BoardPage })));
+const ProjectsPage = React.lazy(() => import('./pages/ProjectsPage.jsx')
+  .then(module => ({ default: module.ProjectsPage })));
+const PeoplePage = React.lazy(() => import('./pages/PeoplePage.jsx')
+  .then(module => ({ default: module.PeoplePage })));
+const TaskCreateModal = React.lazy(() => import('./components/tasks/TaskCreateModal.jsx')
+  .then(module => ({ default: module.TaskCreateModal })));
 
 function WorkspaceShell({ toasts, pushToast, dismissToast }) {
   const { pathname, search, searchParams, navigate } = useRouter();
@@ -41,26 +46,33 @@ function WorkspaceShell({ toasts, pushToast, dismissToast }) {
     [searchParams]
   );
 
+  const directoryRequest = React.useRef(0);
   const refreshWorkspaceDirectory = useCallback(async () => {
     if (!isAuthenticated) return;
+    const request = ++directoryRequest.current;
     try {
       const [projData, peopleData] = await Promise.all([
         projectsApi.list(true),
         peopleApi.list(),
       ]);
+      if (request !== directoryRequest.current) return;
       setProjects(projData.projects || []);
       setAvailableLabels(projData.availableLabels || []);
       setPeople(peopleData.people || []);
       setAssignablePeople(peopleData.assignablePeople || []);
     } catch {
-      // Handled by api-client auth listener if session was revoked
+      if (request === directoryRequest.current) {
+        pushToast({ tone: 'error', message: 'The workspace directory could not be refreshed. Reload to retry.' });
+      }
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, pushToast]);
 
   useEffect(() => {
     if (isAuthenticated) {
       refreshWorkspaceDirectory();
     } else {
+      directoryRequest.current++;
+      setIsNewTaskOpen(false);
       setProjects([]);
       setAvailableLabels([]);
       setPeople([]);
@@ -152,8 +164,12 @@ function WorkspaceShell({ toasts, pushToast, dismissToast }) {
   };
 
   const handleLogout = async () => {
-    await logout();
-    navigate('/login', { replace: true });
+    try {
+      await logout();
+      navigate('/login', { replace: true });
+    } catch {
+      pushToast({ tone: 'error', message: 'Sign-out was not confirmed. Please retry before leaving this device.' });
+    }
   };
 
   let pageContent;
@@ -212,9 +228,12 @@ function WorkspaceShell({ toasts, pushToast, dismissToast }) {
         onOpenNewTask={() => setIsNewTaskOpen(true)}
         onLogout={handleLogout}
       >
+        <React.Suspense fallback={<div className="m-6 h-48 animate-pulse rounded-xl bg-slate-100" role="status" aria-label="Loading workspace" />}>
         {pageContent}
+      </React.Suspense>
       </WorkspaceLayout>
 
+      {isNewTaskOpen && <React.Suspense fallback={<span role="status">Loading task form…</span>}>
       <TaskCreateModal
         isOpen={isNewTaskOpen}
         projects={projects}
@@ -233,6 +252,7 @@ function WorkspaceShell({ toasts, pushToast, dismissToast }) {
           });
         }}
       />
+      </React.Suspense>}
 
       <ToastRegion toasts={toasts} onDismiss={dismissToast} />
     </>

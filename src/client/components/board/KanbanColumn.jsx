@@ -72,7 +72,7 @@ export function KanbanColumn({
             {totalCount}
           </span>
         </div>
-        <span className="hidden text-[11px] text-slate-400 xl:inline">
+        <span className="hidden text-[11px] text-slate-600 xl:inline">
           {meta.shortHint}
         </span>
       </header>

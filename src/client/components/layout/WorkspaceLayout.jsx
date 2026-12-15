@@ -62,7 +62,7 @@ export function WorkspaceLayout({
           </span>
           <div>
             <p className="text-sm font-semibold leading-none text-white">SLDM Kanban</p>
-            <p className="mt-1 text-[11px] leading-none text-slate-400">
+            <p className="mt-1 text-[11px] leading-none text-slate-300">
               Websites · Marketing · SEO
             </p>
           </div>
@@ -71,7 +71,7 @@ export function WorkspaceLayout({
         <button
           type="button"
           onClick={() => setMobileNavOpen(false)}
-          className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
+          className="rounded-md p-1 text-slate-300 hover:bg-slate-800 hover:text-white lg:hidden"
           aria-label="Close navigation menu"
         >
           <X className="h-4 w-4" />
@@ -108,7 +108,7 @@ export function WorkspaceLayout({
             }`}
           >
             <span className="flex items-center gap-2.5">
-              <Kanban className="h-4 w-4 text-slate-400" />
+              <Kanban className="h-4 w-4 text-slate-300" />
               All Work
             </span>
           </button>
@@ -123,10 +123,10 @@ export function WorkspaceLayout({
             }`}
           >
             <span className="flex items-center gap-2.5">
-              <UserCheck className="h-4 w-4 text-slate-400" />
+              <UserCheck className="h-4 w-4 text-slate-300" />
               My Tasks
             </span>
-            <kbd className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+            <kbd className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
               M
             </kbd>
           </button>
@@ -141,10 +141,10 @@ export function WorkspaceLayout({
             }`}
           >
             <span className="flex items-center gap-2.5">
-              <FolderKanban className="h-4 w-4 text-slate-400" />
+              <FolderKanban className="h-4 w-4 text-slate-300" />
               Projects
             </span>
-            <span className="text-[11px] text-slate-400">{activeProjects.length}</span>
+            <span className="text-[11px] text-slate-300">{activeProjects.length}</span>
           </button>
 
           <button
@@ -157,7 +157,7 @@ export function WorkspaceLayout({
             }`}
           >
             <span className="flex items-center gap-2.5">
-              <Users className="h-4 w-4 text-slate-400" />
+              <Users className="h-4 w-4 text-slate-300" />
               People
             </span>
           </button>
@@ -172,7 +172,7 @@ export function WorkspaceLayout({
 
             return (
               <div key={area}>
-                <div className="flex items-center gap-1.5 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <div className="flex items-center gap-1.5 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                   <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
                   {area}
                 </div>
@@ -213,7 +213,7 @@ export function WorkspaceLayout({
 
           {archivedProjects.length > 0 ? (
             <div>
-              <div className="flex items-center gap-1.5 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="flex items-center gap-1.5 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                 <Archive className="h-3 w-3" />
                 Archived (Read-only)
               </div>
@@ -230,11 +230,11 @@ export function WorkspaceLayout({
                       className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
                         isSelected
                           ? 'bg-amber-500/15 font-medium text-amber-200 ring-1 ring-inset ring-amber-500/30'
-                          : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                          : 'text-slate-300 hover:bg-slate-800/60 hover:text-slate-200'
                       }`}
                     >
                       <span className="truncate">{project.title}</span>
-                      <span className="shrink-0 text-[10px] text-slate-500">
+                      <span className="shrink-0 text-[10px] text-slate-300">
                         Archived
                       </span>
                     </button>
@@ -260,14 +260,14 @@ export function WorkspaceLayout({
                 </p>
                 <RoleBadge role={user?.role} />
               </div>
-              <p className="truncate text-[11px] text-slate-400">{user?.email}</p>
+              <p className="truncate text-[11px] text-slate-300">{user?.email}</p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onLogout}
-            className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-700 hover:text-white"
+            className="rounded-md p-1.5 text-slate-300 transition-colors hover:bg-slate-700 hover:text-white"
             title="Sign out"
             aria-label="Sign out"
           >

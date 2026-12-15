@@ -70,65 +70,35 @@ const nodeDb = getNodeDatabase();
 applyMigrationsToNodeDb(nodeDb);
 
 const app = createKanbanApp({
+  compressResponses: true,
   resolveDb: () => nodeDb,
   resolveRawEnv: () => process.env,
 });
 
-// Static React.js SPA Asset Server & Same-Origin Fallback (used when dist/client is built)
-app.get('*', async (c) => {
-  if (!fs.existsSync(DIST_CLIENT_DIR)) {
-    return c.text(
-      'SLDM Kanban API is running. Start the Vite React dev server (`npm run dev`) or run `npm run build` first.',
-      200
-    );
+// Load the finite build output once. No request path reaches the filesystem.
+const assets = new Map();
+if (fs.existsSync(DIST_CLIENT_DIR)) {
+  for (const file of fs.readdirSync(DIST_CLIENT_DIR, { recursive: true, withFileTypes: true })) {
+    if (!file.isFile()) continue;
+    const fullPath = path.join(file.parentPath, file.name);
+    const url = '/' + path.relative(DIST_CLIENT_DIR, fullPath).split(path.sep).join('/');
+    const contentType = MIME_TYPES[path.extname(file.name).toLowerCase()];
+    if (contentType) assets.set(url, { body: fs.readFileSync(fullPath), contentType });
   }
+}
 
-  let reqPath;
-  try {
-    reqPath = decodeURIComponent(new URL(c.req.url).pathname);
-  } catch {
-    return c.text('Invalid path', 400);
-  }
-  if (reqPath.includes('\\') || reqPath.includes('\0') || reqPath.split('/').includes('..')) {
-    return c.notFound();
-  }
-  const candidate = path.resolve(DIST_CLIENT_DIR, `.${reqPath}`);
-
-  // Prevent directory traversal outside DIST_CLIENT_DIR
-  if (
-    candidate.startsWith(DIST_CLIENT_DIR + path.sep) &&
-    fs.existsSync(candidate) &&
-    fs.statSync(candidate).isFile()
-  ) {
-    const ext = path.extname(candidate).toLowerCase();
-    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-    const body = fs.readFileSync(candidate);
-    const cacheHeader = reqPath.startsWith('/assets/')
-      ? 'public, max-age=31536000, immutable'
-      : 'no-cache';
-    return new Response(body, {
-      status: 200,
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': cacheHeader,
-      },
-    });
-  }
-
-  // SPA fallback to index.html for client-side routes (/projects, /people, /login, etc.)
-  const indexHtmlPath = path.join(DIST_CLIENT_DIR, 'index.html');
-  if (fs.existsSync(indexHtmlPath)) {
-    const html = fs.readFileSync(indexHtmlPath);
-    return new Response(html, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-cache',
-      },
-    });
-  }
-
-  return c.notFound();
+app.get('*', (c) => {
+  const requested = c.req.path;
+  const asset = assets.get(requested) || (!requested.startsWith('/assets/') && assets.get('/index.html'));
+  if (!asset) return c.notFound();
+  return new Response(asset.body, {
+    headers: {
+      'Content-Type': asset.contentType,
+      'Content-Length': String(asset.body.length),
+      'Cache-Control': requested.startsWith('/assets/')
+        ? 'public, max-age=31536000, immutable' : 'no-cache',
+    },
+  });
 });
 
 const port = Number(process.env.PORT || 8787);

@@ -8,6 +8,7 @@
  */
 
 import { Hono } from 'hono';
+import { compress } from 'hono/compress';
 import { bodyLimit } from 'hono/body-limit';
 import { AppError, ERROR_CODES } from '../shared/errors.js';
 import { mapDatabaseError } from './db/client.js';
@@ -45,6 +46,14 @@ export function createKanbanApp(adapters) {
 
   // 2. Global HTTP security headers
   app.use('*', securityHeadersMiddleware);
+  if (adapters.compressResponses) {
+    const compressResponse = compress();
+    app.use('*', (c, next) => {
+      const path = c.req.path;
+      if (path.startsWith('/auth/') || path === '/api/me') return next();
+      return compressResponse(c, next);
+    });
+  }
 
   app.use('*', bodyLimit({
     maxSize: 128 * 1024,

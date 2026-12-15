@@ -699,6 +699,9 @@ export function validateBoardQuery(query = {}) {
     doneWindowDays = parsedDays;
   }
 
+  if (query.column && !TASK_STATUS_LIST.includes(query.column)) {
+    throw Errors.validation('Invalid board column.');
+  }
   const includeArchived = query.includeArchived === 'true' || query.includeArchived === '1';
 
   return {
@@ -712,6 +715,7 @@ export function validateBoardQuery(query = {}) {
     limit,
     doneWindowDays,
     includeArchived,
+    column: query.column || null,
     cursors: {
       pending: typeof query.cursorPending === 'string' && query.cursorPending ? query.cursorPending : null,
       in_progress: typeof query.cursorInProgress === 'string' && query.cursorInProgress ? query.cursorInProgress : null,

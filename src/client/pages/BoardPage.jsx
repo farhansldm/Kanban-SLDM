@@ -7,7 +7,8 @@ import { ArchivedBanner } from '../components/layout/ArchivedBanner.jsx';
 import { AssignToStartModal } from '../components/board/AssignToStartModal.jsx';
 import { FilterBar } from '../components/board/FilterBar.jsx';
 import { KanbanBoard } from '../components/board/KanbanBoard.jsx';
-import { TaskDetailSheet } from '../components/tasks/TaskDetailSheet.jsx';
+const TaskDetailSheet = React.lazy(() => import('../components/tasks/TaskDetailSheet.jsx')
+  .then(module => ({ default: module.TaskDetailSheet })));
 
 export function BoardPage({
   user,
@@ -24,6 +25,7 @@ export function BoardPage({
   onPushToast,
 }) {
   const searchInputRef = useRef(null);
+  const lastReload = useRef(boardReloadToken);
   const [movingTaskId, setMovingTaskId] = useState(null);
   const [assignPromptTask, setAssignPromptTask] = useState(null);
   const [assignPromptError, setAssignPromptError] = useState(null);
@@ -45,7 +47,8 @@ export function BoardPage({
 
   // Refresh board whenever parent triggers a card creation reload token
   useEffect(() => {
-    if (boardReloadToken > 0) {
+    if (boardReloadToken !== lastReload.current) {
+      lastReload.current = boardReloadToken;
       refreshBoard();
     }
   }, [boardReloadToken, refreshBoard]);
@@ -214,7 +217,7 @@ export function BoardPage({
       />
 
       {/* Deep-Linkable Task Detail Drawer (`?task=tsk_...`) */}
-      <TaskDetailSheet
+      {filters.taskId && <TaskDetailSheet key={filters.taskId}
         taskId={filters.taskId || null}
         assignablePeople={assignablePeople}
         onClose={() => onUpdateFilters({ taskId: '' })}
@@ -225,7 +228,7 @@ export function BoardPage({
             message: 'Task saved.',
           });
         }}
-      />
+      />}
     </div>
   );
 }

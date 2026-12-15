@@ -76,3 +76,25 @@ it('rejects stale offboarding and preserves archived assignments', async () => {
     ws.close();
   }
 });
+
+it('pages only the requested column and keeps authenticated data out of caches', async () => {
+  const ws = await createTestWorkspace();
+  try {
+    const agent = ws.createSessionAgent();
+    expect((await agent.get('/auth/config')).headers.get('cache-control')).toContain('private');
+    await agent.loginAs('alex@example.test');
+    const first = await agent.get('/api/tasks?limit=1&view=all');
+    expect(first.headers.get('cache-control')).toContain('no-store');
+    const pending = first.body.columns.pending;
+    expect(pending.hasMore).toBe(true);
+    const page = await agent.get('/api/tasks?limit=1&view=all&column=pending&cursorPending=' +
+      encodeURIComponent(pending.nextCursor));
+    expect(Object.keys(page.body.columns)).toEqual(['pending']);
+    expect(page.body.columns.pending.items[0].id).not.toBe(pending.items[0].id);
+    expect(page.body.columns.pending.totalCount).toBe(pending.totalCount);
+    expect((await agent.get('/api/tasks?column=unknown')).status).toBe(422);
+    expect((await agent.get('/api/tasks?q=%25%25%25')).body.totalMatchingCards).toBe(0);
+  } finally {
+    ws.close();
+  }
+});
