@@ -1,3 +1,4 @@
+import { useDirectory } from '../ui/useDirectory.jsx';
 import React, { useState } from 'react';
 import {
   Archive,
@@ -25,9 +26,11 @@ export function ProjectDirectory({
   const activeList = projects.filter((p) => !p.isArchived);
   const archivedList = projects.filter((p) => p.isArchived);
   const baseList = tab === 'archived' ? archivedList : activeList;
-  const visibleProjects = areaFilter
+  const filtered = areaFilter
     ? baseList.filter((p) => p.area === areaFilter)
     : baseList;
+  const { controls, rows: visibleProjects } = useDirectory(filtered, tab + areaFilter, 'projects',
+    project => [project.title, project.description, ...project.labels].join(' '));
 
   return (
     <div className="mx-auto w-full max-w-6xl p-4 sm:p-6">
@@ -94,7 +97,7 @@ export function ProjectDirectory({
         </select>
       </div>
 
-      {/* Project Cards Grid */}
+      {controls}
       {visibleProjects.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <p className="text-xs font-medium text-slate-600">
