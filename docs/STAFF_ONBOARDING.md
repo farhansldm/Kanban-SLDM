@@ -14,6 +14,8 @@ Welcome to **SLDM Kanban**, our shared workspace for **Websites**, **Marketing**
 
 ---
 
+Admins can search People by name or email and use **Edit name** to change a display name. The login email stays unchanged. Search Projects by title, description or label. Use **Next** and **Previous** for longer lists. When a project is restored, unfinished tasks belonging to inactive teammates appear unassigned in Pending. Assign a new owner before resuming them.
+
 ## 2. Finding Your Work
 
 * **My Tasks (`M`):** Shows every active card assigned to you across Websites, Marketing, and Internal projects. Open **My Tasks** at the start of the day to see what is currently **In Progress** and what is waiting for you in **Pending**.

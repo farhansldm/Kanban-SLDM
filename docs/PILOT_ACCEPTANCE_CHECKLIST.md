@@ -37,7 +37,7 @@ Use this checklist in **Staging** prior to starting the 5-day team pilot, and co
 
 ### D. Data Integrity & Disaster Recovery
 - [ ] Open the same card in two browser windows, save an edit in Window A, then save a different field in Window B; confirm Window B displays the **Version conflict detected** diff alert and successfully reapplies the edited field onto the new version without overwriting Window A's change.
-- [ ] Hosting Owner and Backup Admin independently execute a deploy to staging and complete a backup export + restore + `npm run db:verify` drill without the original developer.
+- [ ] Hosting Owner and Backup Admin independently execute a deploy to staging and complete an encrypted backup and isolated recovery drill using the selected hosting guide without the original developer.
 
 ---
 
@@ -62,7 +62,7 @@ Use this checklist in **Staging** prior to starting the 5-day team pilot, and co
 
 ## 4. Rollout Decision Sign-Off
 
-* **Decision Date:** `____ / ____ / 2026`
+* **Decision Date:** `YYYY-MM-DD`
 * **Outcome:** `[ ] Approved for full SLDM team switch-over` / `[ ] Hold — resolve blockers listed below`
 * **Notes / Blocking Fixes Required:**
   `___________________________________________________________________________`
