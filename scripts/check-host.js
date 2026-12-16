@@ -33,6 +33,10 @@ async function run() {
     const health = await (await get('/api/health')).json();
     assert.equal(health.status, 'ok');
     assert.equal(health.environment, 'staging');
+    const monitor = spawn(process.execPath, ['scripts/monitor.js', '--http-only'], {
+      env: { ...env, APP_ORIGIN: 'http://127.0.0.1:' + port }, stdio: 'inherit', windowsHide: true,
+    });
+    assert.equal((await once(monitor, 'close'))[0], 0);
     assert.equal((await get('/api/tasks')).status, 401);
     assert.equal((await get('/api/unknown')).status, 404);
     const html = await (await get('/projects')).text();

@@ -21,6 +21,7 @@ import { NodeD1Database } from '../src/server/db/node-d1-adapter.js';
 import { exportWorkspaceSnapshot } from './backup-export.js';
 
 const EXPECTED_TABLES = [
+  'admin_changes',
   'oauth_states',
   'people',
   'project_labels',
@@ -31,6 +32,10 @@ const EXPECTED_TABLES = [
 ];
 
 const EXPECTED_TRIGGERS = [
+  'validate_admin_change',
+  'restore_unowned_work',
+  'project_unique_insert',
+  'project_unique_update',
   'trg_people_open_work',
   'trg_projects_restore_owner',
   'trg_people_protect_last_admin_delete',

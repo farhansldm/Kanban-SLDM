@@ -19,4 +19,9 @@ coverage/
 data/
 backups/
 *.log
+*.sldm
+*.sldm.pending
+*.db
+*.db-wal
+*.db-shm
 .lighthouse/
