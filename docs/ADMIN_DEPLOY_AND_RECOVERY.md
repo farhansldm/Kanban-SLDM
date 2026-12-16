@@ -52,8 +52,9 @@ BOOTSTRAP_ADMIN_NAME=
 
 Build, migrate, and launch:
 ```bash
-npm run db:migrate
 npm run build
+npm run preflight
+npm run db:migrate
 npm start
 ```
 
@@ -113,48 +114,18 @@ npm run cf:deploy:prod
 
 ---
 
-## 5. Backup, Staging Restore Drill & Disaster Recovery
+## 5. Backups and recovery
 
-### A. Before Any Schema Migration or Major Release
-Always export a verified snapshot before applying new SQL migrations:
+### Node and SQLite
 
-* **On Node.js Hosting:**
-  ```bash
-  npm run db:backup -- --out ./backups/pre-release-$(date +%F).json
-  ```
-* **On Cloudflare D1:**
-  ```bash
-  npx wrangler d1 export sldm-kanban-prod --env production --remote --output=./backups/d1-prod-$(date +%F).sql
-  ```
-  Store backup files in an encrypted, access-restricted SLDM storage bucket (never in public repos or shared client folders).
+1. Create a private backup directory on a separate persistent volume. Give the backup job `SQLITE_DB_PATH`, an absolute `BACKUP_DIR` and a random 32-byte key encoded as 64 hexadecimal characters in `BACKUP_KEY_HEX`. Use a secret manager. Keep a second protected copy of the key separately. Losing it makes backups unreadable.
+2. After activating the first admin, run `npm run ops:backup`. The job excludes sessions and sign-in state, encrypts with AES-256-GCM, then reads the file and restores it in memory. It publishes a timestamped `.sldm` file only after integrity, count and checksum verification. Investigate any `.pending` files.
+3. Run the backup nightly and before migrations. Schedule `npm run ops:monitor` every five minutes from the app directory with `APP_ORIGIN`, `ENVIRONMENT`, `SQLITE_DB_PATH` and `BACKUP_DIR`. Alert both admins on failed or missed jobs. The monitor checks service identity, database availability, space and backup age. It fails below 10% free space or after 26 hours without a recent backup. Use independent uptime monitoring and omit cookies and query strings from proxy logs.
+4. Copy encrypted backups off the host. Suggested retention is 14 daily, eight weekly and six monthly copies. Configure storage lifecycle rules after confirming the policy with SLDM. Keep old keys while their backups exist.
+5. Each month rehearse recovery from the independent copy. Set the matching key and run `npm run ops:recover -- /secure/example.sldm /recovery/drill-01.db` with real paths. Then run `npm run db:verify -- --db /recovery/drill-01.db`. Recovery refuses existing paths. The resulting SQLite file contains plaintext. Protect it and remove it after review.
+6. For a live incident, stop writes and preserve the original database and WAL files. Agree on the recovery point and potential data loss. Restore to a new path, verify it and start the matching release against that file. Check admin access, counts, history and a save before reopening traffic. Users sign in again.
+7. The older `db:backup` and `db:restore` commands handle plaintext JSON. Restrict them to controlled migration work. Never commit snapshots.
 
-### B. Rehearsing a Staging Restore & Verification Drill
-Blueprint Section 6 & 7 require proving recovery into an isolated staging database:
+### Workers and D1
 
-```bash
-# 1. Export snapshot from source database
-node scripts/backup-export.js --db ./data/sldm-kanban.db --out ./backups/drill.json
-
-# 2. Atomically restore into isolated staging database
-node scripts/backup-restore.js --in ./backups/drill.json --db ./data/staging-restore.db
-
-# 3. Run structural, foreign-key, trigger & SHA-256 checksum reconciliation
-node scripts/backup-verify.js --db ./data/staging-restore.db --snapshot ./backups/drill.json
-```
-Expected output:
-```text
-[db:verify] PASSED all integrity checks on ./data/staging-restore.db
-```
-
-### C. Cloudflare D1 Point-in-Time Recovery (Time Travel)
-Cloudflare D1 maintains automatic Time Travel history (**7 days** on Free, **30 days** on Workers Paid):
-
-1. Check the bookmark immediately prior to an accidental change:
-   ```bash
-   npx wrangler d1 time-travel info sldm-kanban-prod --timestamp="2026-12-10T09:00:00Z" --env production
-   ```
-2. Record the current recovery point and expected data-loss window in SLDM's ops log.
-3. Restore to the verified timestamp:
-   ```bash
-   npx wrangler d1 time-travel restore sldm-kanban-prod --timestamp="2026-12-10T09:00:00Z" --env production
-   ```
+Use separate database IDs for staging and production. The SQLite file jobs above are specific to Node. Configure provider backups, access restrictions, independent encrypted exports and alerts in the selected account. Confirm the recovery window before launch. Rehearse importing an export into an isolated database. For recovery, record the current bookmark, intended recovery point and expected data loss. Confirm source and target IDs with the backup administrator before switching traffic.

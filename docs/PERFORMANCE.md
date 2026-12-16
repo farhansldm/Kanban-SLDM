@@ -7,11 +7,11 @@
 - SQLite reuses a WAL connection and up to 128 compiled statements per connection. Read-only batches use a deferred transaction. Board reads batch page queries and group counts by status. Project labels load together using a single JSON parameter. No per-card database calls are needed. User-specific results are never memoized.
 - Board columns use independent cursors. Load more requests one column, and changing filters cancels stale work. Search waits 250 ms for typing to stop. Only one responsive board layout mounts. The board, directories and task forms load on demand. Vite minifies production assets and the browser defers module scripts. Loading skeletons cover board and route loads.
 - The current board uses small SVG icons and system fonts. No raster photo pipeline or external font downloads are needed. Keep the small critical stylesheet in the head to prevent a flash of unstyled content.
-- Project and staff directories still load in full for selectors. If they grow, measure the list endpoints, introduce cursor-based search for selectors and retain selected IDs outside the current page. Check the query plan for text searches on large workspaces. Substring searches can still scan rows.
+- People and Projects show 20 results per page. Both directories still load in full for selectors. If they grow, measure the list endpoints, introduce cursor-based search for selectors and retain selected IDs outside the current page. Check the query plan for text searches on large workspaces. Substring searches can still scan rows.
 
 ## Hosting choices
 
-Start with one Node process on persistent local storage, or use Workers with a real D1 binding. A SQL connection pool does not suit this SQLite setup. D1 manages connections. Never balance traffic between independent copies of the SQLite file.
+Start with one Node process on persistent local storage, or use Workers with a real D1 binding. Request limits apply per process or Worker isolate. Limits per minute are 60 login starts and 90 callbacks per peer, 3,000 API calls per peer and 360 per account or unsigned peer. A reverse proxy may group staff under one peer. Configure edge limits with the host as needed. A SQL connection pool does not suit this SQLite setup. D1 manages connections. Never balance traffic between independent copies of the SQLite file.
 
 For a CDN, point the existing HTTPS hostname at the hosting provider, enable compression and cache only hashed static assets publicly. Bypass `/auth/*` and `/api/*`. Verify a repeat asset request is a cache hit, HTML revalidates and authenticated responses are never served from a shared cache. Workers static assets are configured in `wrangler.toml`. Replace the target database ID, apply migrations and configure secrets before deploying.
 

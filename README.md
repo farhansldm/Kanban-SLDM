@@ -2,6 +2,8 @@
 
 One private board for Websites, Marketing and internal SEO. React, Hono, SQLite or Cloudflare D1.
 
+Start with the [SLDM launch checklist](docs/LAUNCH.md) for setup, test results and rollout decisions.
+
 ## Local setup
 
 Use Node.js 24 and run `npm ci`. Copy `.env.example` to `.env`. Configure the Google OAuth client, its exact callback URL and the first admin’s verified work email in `BOOTSTRAP_ADMIN_EMAIL`. Set the allowed Workspace domain for domain-restricted access.
