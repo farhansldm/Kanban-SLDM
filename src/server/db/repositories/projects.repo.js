@@ -194,7 +194,7 @@ export async function createProject(db, payload, actorId) {
  *   archived?: boolean
  * }} patch
  */
-export async function updateProject(db, projectId, patch) {
+export async function updateProject(db, projectId, patch, actorId) {
   const existing = await db
     .prepare('SELECT * FROM projects WHERE id = ? LIMIT 1')
     .bind(projectId)
@@ -221,7 +221,7 @@ export async function updateProject(db, projectId, patch) {
     }
   }
 
-  const now = utcNowIso();
+  const now = new Date(Math.max(Date.now(), Date.parse(existing.updated_at) + 1)).toISOString();
   const nextTitle = patch.title !== undefined ? patch.title : existing.title;
   const nextArea = patch.area !== undefined ? patch.area : existing.area;
   const nextDescription =
@@ -259,6 +259,9 @@ export async function updateProject(db, projectId, patch) {
     }
   }
 
+  statements.unshift(db.prepare('INSERT INTO admin_changes (actor, kind, target, expected) VALUES (?, ?, ?, ?)')
+    .bind(actorId, 'projects', projectId, patch.expectedUpdatedAt ?? existing.updated_at));
+  statements.push(db.prepare('DELETE FROM admin_changes WHERE target = ?').bind(projectId));
   await runAtomicBatch(db, statements);
   return getProjectById(db, projectId);
 }

@@ -1,3 +1,5 @@
+import { useDirectory } from '../components/ui/useDirectory.jsx';
+import { Modal } from '../components/ui/Modal.jsx';
 import React, { useMemo, useState } from 'react';
 import { RotateCcw, Shield, UserPlus, UserX } from 'lucide-react';
 import { PERSON_ROLES, PERSON_STATUS } from '../../shared/constants.js';
@@ -50,6 +52,26 @@ export function PeoplePage({
     return people.filter((p) => p.status === statusTab);
   }, [people, statusTab]);
 
+  const { controls, rows } = useDirectory(visiblePeople, statusTab, 'people',
+    person => person.displayName + ' ' + person.email);
+  const [editing, setEditing] = useState(null);
+  const saveName = async event => {
+    event.preventDefault();
+    const displayName = new FormData(event.currentTarget).get('displayName').trim();
+    if (!displayName || busyPersonId) return;
+    setBusyPersonId(editing.id);
+    try {
+      await peopleApi.update(editing.id, { displayName, expectedUpdatedAt: editing.updatedAt });
+      setEditing(null);
+      await onWorkspaceMutated();
+      onPushToast({ tone: 'success', message: 'Display name updated.' });
+    } catch (err) {
+      onPushToast({ tone: 'error', message: err.message });
+    } finally {
+      setBusyPersonId(null);
+    }
+  };
+
   const handleOpenInvite = () => {
     setInviteError(null);
     setCreatedInviteResult(null);
@@ -78,7 +100,7 @@ export function PeoplePage({
     if (person.role === nextRole) return;
     setBusyPersonId(person.id);
     try {
-      await peopleApi.update(person.id, { role: nextRole });
+      await peopleApi.update(person.id, { expectedUpdatedAt: person.updatedAt, role: nextRole });
       await onWorkspaceMutated();
       onPushToast({
         tone: 'success',
@@ -98,7 +120,7 @@ export function PeoplePage({
   const handleReactivate = async (person) => {
     setBusyPersonId(person.id);
     try {
-      const result = await peopleApi.update(person.id, { status: PERSON_STATUS.ACTIVE });
+      const result = await peopleApi.update(person.id, { expectedUpdatedAt: person.updatedAt, status: PERSON_STATUS.ACTIVE });
       await onWorkspaceMutated();
       onPushToast({
         tone: 'success',
@@ -122,7 +144,7 @@ export function PeoplePage({
     setOffboardSubmitting(true);
     setOffboardError(null);
     try {
-      await peopleApi.update(personId, payload);
+      await peopleApi.update(personId, { ...payload, expectedUpdatedAt: offboardTarget.updatedAt });
       setOffboardTarget(null);
       await onWorkspaceMutated();
       onPushToast({
@@ -192,7 +214,18 @@ export function PeoplePage({
         </div>
       </div>
 
-      {/* Directory Table */}
+      {controls}
+      {isAdmin && editing && (
+        <Modal isOpen title="Edit display name" onClose={() => !busyPersonId && setEditing(null)}>
+          <form onSubmit={saveName} className="space-y-4">
+            <label className="block text-sm">Display name
+              <input name="displayName" className="mt-2 block w-full rounded-lg border p-2"
+                required maxLength={120} pattern=".*\S.*" defaultValue={editing.displayName} />
+            </label>
+            <button type="submit" disabled={Boolean(busyPersonId)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm text-white">Save name</button>
+          </form>
+        </Modal>
+      )}
       <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -206,7 +239,7 @@ export function PeoplePage({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visiblePeople.map((person) => {
+              {rows.map((person) => {
                 const isSelf = currentUser?.id === person.id;
                 const isSoleActiveAdmin =
                   person.status === PERSON_STATUS.ACTIVE &&
@@ -236,6 +269,9 @@ export function PeoplePage({
                         <div>
                           <p className="font-semibold text-slate-900">
                             {person.displayName}
+                            {isAdmin && <button type="button" className="ml-2 py-1 text-blue-700"
+                              aria-label={'Edit name for ' + person.displayName}
+                              onClick={() => setEditing(person)}>Edit name</button>}
                             {isSelf ? (
                               <span className="ml-1.5 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
                                 You

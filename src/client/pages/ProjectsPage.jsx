@@ -33,7 +33,7 @@ export function ProjectsPage({
     setModalError(null);
     try {
       if (editingProject) {
-        await projectsApi.update(editingProject.id, payload);
+        await projectsApi.update(editingProject.id, { ...payload, expectedUpdatedAt: editingProject.updatedAt });
         onPushToast({
           tone: 'success',
           message: `Updated project "${payload.title}".`,
@@ -55,9 +55,11 @@ export function ProjectsPage({
   };
 
   const handleArchiveToggle = async (project, archived) => {
+    if (!window.confirm(archived ? 'Archive this project and make its tasks read-only?'
+      : 'Restore this project? Unfinished work owned by inactive staff will return to Pending without an owner.')) return;
     setBusyProjectId(project.id);
     try {
-      await projectsApi.update(project.id, { archived });
+      await projectsApi.update(project.id, { archived, expectedUpdatedAt: project.updatedAt });
       await onWorkspaceMutated();
       onPushToast({
         tone: 'success',

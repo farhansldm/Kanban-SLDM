@@ -368,7 +368,7 @@ export async function updatePerson(db, personId, patch, actorId) {
     }
   }
 
-  const now = utcNowIso();
+  const now = new Date(Math.max(Date.now(), Date.parse(target.updated_at) + 1)).toISOString();
   const isDeactivating =
     target.status !== PERSON_STATUS.INACTIVE && nextStatus === PERSON_STATUS.INACTIVE;
   const isReactivating =
@@ -564,6 +564,9 @@ export async function updatePerson(db, personId, patch, actorId) {
     );
   }
 
+  statements.unshift(db.prepare('INSERT INTO admin_changes (actor, kind, target, expected) VALUES (?, ?, ?, ?)')
+    .bind(actorId, 'people', personId, patch.expectedUpdatedAt ?? target.updated_at));
+  statements.push(db.prepare('DELETE FROM admin_changes WHERE target = ?').bind(personId));
   await runAtomicBatch(db, statements);
 
   return getPersonById(db, personId);

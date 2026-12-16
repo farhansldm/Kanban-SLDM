@@ -72,7 +72,8 @@ projectsRoutes.patch('/:id', requireAdmin, async (c) => {
   }
 
   const patch = validateProjectUpdate(body);
-  const project = await updateProject(db, projectId, patch);
+  if (typeof body.expectedUpdatedAt === 'string') patch.expectedUpdatedAt = body.expectedUpdatedAt;
+  const project = await updateProject(db, projectId, patch, c.get('person').id);
 
   return c.json({ project });
 });

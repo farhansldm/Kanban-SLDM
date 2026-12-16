@@ -91,6 +91,7 @@ peopleRoutes.patch('/:id', requireAdmin, async (c) => {
   }
 
   const patch = validatePersonUpdate(body);
+  if (typeof body.expectedUpdatedAt === 'string') patch.expectedUpdatedAt = body.expectedUpdatedAt;
   const updated = await updatePerson(db, personId, patch, actor.id);
 
   return c.json({ person: updated });

@@ -98,3 +98,41 @@ it('pages only the requested column and keeps authenticated data out of caches',
     ws.close();
   }
 });
+
+it('restores unfinished work without reactivating a former employee or losing history', async () => {
+  const ws = await createTestWorkspace();
+  try {
+    const admin = ws.createSessionAgent();
+    await admin.loginAs('alex@example.test');
+    const sql = ws.db.sqlite;
+    const task = sql.prepare("SELECT * FROM tasks WHERE assignee_id='per_maya_web' AND status='in_progress'").get();
+    sql.prepare("UPDATE projects SET archived_at='2026-01-01'").run();
+    sql.prepare("UPDATE people SET status='inactive' WHERE id='per_maya_web'").run();
+    const result = await admin.patch('/api/projects/' + task.project_id, { archived: false });
+    expect(result.status).toBe(200);
+    expect(sql.prepare('SELECT * FROM tasks WHERE id=?').get(task.id)).toMatchObject({
+      status: 'pending', assignee_id: null, version: task.version + 1,
+    });
+    expect(sql.prepare('SELECT * FROM task_events WHERE task_id=? AND task_version=?')
+      .all(task.id, task.version + 1)).toHaveLength(2);
+    expect(sql.prepare("SELECT status FROM people WHERE id='per_maya_web'").get().status).toBe('inactive');
+    expect(sql.prepare('SELECT * FROM admin_changes').all()).toEqual([]);
+  } finally { ws.close(); }
+});
+
+it('prevents stale directory updates and duplicate project titles within a work area', async () => {
+  const ws = await createTestWorkspace();
+  try {
+    const admin = ws.createSessionAgent();
+    await admin.loginAs('alex@example.test');
+    const path = '/api/projects/prj_shopify_refresh';
+    const { project } = (await admin.get(path)).body;
+    expect((await admin.post('/api/projects', { title: project.title.toUpperCase(),
+      labels: project.labels, area: project.area })).status).toBe(422);
+    expect((await admin.patch(path, { title: 'Renamed project', expectedUpdatedAt: project.updatedAt })).status).toBe(200);
+    expect((await admin.patch(path, { archived: true, expectedUpdatedAt: project.updatedAt })).status).toBe(409);
+    const person = '/api/people/per_maya_web';
+    expect((await admin.patch(person, { displayName: 'New name', expectedUpdatedAt: 'stale' })).status).toBe(409);
+    expect((await admin.patch(person, { displayName: 'New name' })).status).toBe(200);
+  } finally { ws.close(); }
+});
