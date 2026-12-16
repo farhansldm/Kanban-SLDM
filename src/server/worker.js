@@ -8,6 +8,7 @@
 import { createKanbanApp } from './app.js';
 
 const apiApp = createKanbanApp({
+  peer: c => c.req.header('CF-Connecting-IP'),
   resolveDb: (c) => {
     if (!c.env || !c.env.DB) {
       throw new Error('Cloudflare D1 binding "DB" is missing from wrangler.toml / Worker env.');
