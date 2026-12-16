@@ -66,7 +66,7 @@ export function createKanbanApp(adapters) {
   app.get('/api/health', async (c) => {
     const db = c.get('db');
     const appEnv = c.get('appEnv');
-    const probe = await db.prepare('SELECT 1 AS ok').first();
+    const probe = await db.prepare('SELECT EXISTS(SELECT id FROM tasks LIMIT 1) AS populated, 1 AS ok').first();
     return c.json({
       status: probe && Number(probe.ok) === 1 ? 'ok' : 'degraded',
       service: 'sldm-kanban',

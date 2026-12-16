@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import Database from 'better-sqlite3';
+
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'kanban-smoke-'));
+const db = path.join(folder, 'check.db');
+const env = {
+  ...process.env, SQLITE_DB_PATH: db, ENVIRONMENT: 'staging', HOST: '127.0.0.1', PORT: '0',
+  APP_ORIGIN: 'https://staging.example.test', ENABLE_DEV_AUTH: 'false',
+  GOOGLE_CLIENT_ID: 'local-check.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'local-check',
+  GOOGLE_REDIRECT_URI: 'https://staging.example.test/auth/callback', GOOGLE_ALLOWED_HD: 'example.test',
+  BOOTSTRAP_ADMIN_EMAIL: 'admin@example.test',
+};
+
+async function run() {
+  const server = spawn(process.execPath, ['src/server/node-server.js', '--production'], {
+    env, stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true,
+  });
+  const closed = once(server, 'close');
+  try {
+    const [line] = await Promise.race([
+      once(server.stdout, 'data', { signal: AbortSignal.timeout(15000) }),
+      closed.then(() => { throw new Error('Server exited during startup'); }),
+    ]);
+    const port = String(line).match(/localhost:(\d+)/)[1];
+    const get = route => fetch('http://127.0.0.1:' + port + route, {
+      redirect: 'manual', signal: AbortSignal.timeout(5000),
+    });
+    const health = await (await get('/api/health')).json();
+    assert.equal(health.status, 'ok');
+    assert.equal(health.environment, 'staging');
+    assert.equal((await get('/api/tasks')).status, 401);
+    assert.equal((await get('/api/unknown')).status, 404);
+    const html = await (await get('/projects')).text();
+    const asset = html.match(/src="(\/assets\/[^"]+\.js)"/)[1];
+    assert.match((await get(asset)).headers.get('cache-control'), /immutable/);
+    const signIn = await get('/auth/google/login');
+    assert.equal(signIn.status, 302);
+    assert.equal(new URL(signIn.headers.get('location')).hostname, 'accounts.google.com');
+    assert.match(signIn.headers.get('set-cookie'), /Secure/i);
+  } finally {
+    server.kill();
+    await closed;
+  }
+}
+
+try {
+  const check = spawn(process.execPath, ['scripts/preflight.js'], { env, stdio: 'inherit', windowsHide: true });
+  assert.equal((await once(check, 'close'))[0], 0);
+  for (const expected of [1, 2]) {
+    await run();
+    const sql = new Database(db, { readonly: true });
+    try {
+      assert.equal(sql.prepare('SELECT COUNT(*) FROM oauth_states').pluck().get(), expected);
+      assert.equal(sql.prepare('SELECT COUNT(*) FROM people').pluck().get(), 0);
+      assert.equal(sql.pragma('integrity_check', { simple: true }), 'ok');
+    } finally { sql.close(); }
+  }
+  console.log('Two server starts, HTTPS sign-in redirect, private API, assets and SQLite persistence passed.');
+} finally {
+  for (const suffix of ['', '-shm', '-wal']) fs.rmSync(db + suffix, { force: true });
+  fs.rmdirSync(folder);
+}
