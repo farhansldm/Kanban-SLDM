@@ -12,6 +12,8 @@
     "dev:api": "node --watch src/server/node-server.js",
     "dev:client": "vite",
     "build": "vite build",
+    "preflight": "node scripts/preflight.js",
+    "test:host": "node scripts/check-host.js",
     "start": "node src/server/node-server.js --production",
     "cf:dev": "npm run build && wrangler dev",
     "cf:deploy:staging": "npm run build && wrangler deploy --env staging",
