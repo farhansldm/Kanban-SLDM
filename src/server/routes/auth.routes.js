@@ -89,7 +89,7 @@ authRoutes.get('/callback', async (c) => {
 
     const { cookieHeader } = await issueSessionForPerson(db, env, person.id, {
       userAgent: c.req.header('user-agent') || null,
-      ipAddress: c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for') || null,
+      ipAddress: c.get('peer'),
     });
 
     c.header('Set-Cookie', cookieHeader, { append: true });

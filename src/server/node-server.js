@@ -71,6 +71,7 @@ applyMigrationsToNodeDb(nodeDb);
 
 const app = createKanbanApp({
   compressResponses: true,
+  peer: c => c.env?.incoming?.socket?.remoteAddress,
   resolveDb: () => nodeDb,
   resolveRawEnv: () => process.env,
 });

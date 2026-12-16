@@ -12,7 +12,7 @@ const VALID_ENVIRONMENTS = new Set(['development', 'staging', 'production', 'tes
  */
 export function resolveServerEnv(rawEnv = {}, requestOrigin = 'http://localhost:5173') {
   const raw = String(rawEnv.ENVIRONMENT || rawEnv.NODE_ENV || 'production').trim().toLowerCase();
-  const environment = rawEnv.NODE_ENV === 'production' || !VALID_ENVIRONMENTS.has(raw)
+  const environment = (rawEnv.NODE_ENV === 'production' && raw !== 'staging') || !VALID_ENVIRONMENTS.has(raw)
     ? 'production' : raw;
 
   const appOrigin = String(rawEnv.APP_ORIGIN || requestOrigin).replace(/\/+$/, '');

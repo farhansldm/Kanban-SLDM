@@ -7,6 +7,7 @@
  * 3. Automated Integration Test Suite (`tests/integration/*.test.js`)
  */
 
+import { minuteLimit } from './middleware/traffic.js';
 import { Hono } from 'hono';
 import { compress } from 'hono/compress';
 import { bodyLimit } from 'hono/body-limit';
@@ -39,6 +40,7 @@ export function createKanbanApp(adapters) {
     const appEnv = resolveServerEnv(rawEnv, reqOrigin);
     const db = adapters.resolveDb(c);
 
+    c.set('peer', adapters.peer?.(c) || 'local');
     c.set('db', db);
     c.set('appEnv', appEnv);
     await next();
@@ -74,8 +76,14 @@ export function createKanbanApp(adapters) {
   });
 
   // 4. Session resolution + CSRF defense on /auth/* and /api/*
+  const loginLimit = minuteLimit(60, c => c.get('peer'));
+  app.use('/auth/google/login', loginLimit);
+  app.use('/auth/callback', minuteLimit(90, c => c.get('peer')));
+  app.use('/api/*', minuteLimit(3000, c => c.get('peer')));
   app.use('/auth/*', resolveSessionMiddleware, csrfProtectionMiddleware);
   app.use('/api/*', resolveSessionMiddleware, csrfProtectionMiddleware);
+
+  app.use('/api/*', minuteLimit(360, c => c.get('person')?.id || c.get('peer')));
 
   // 5. Mount domain route groups matching Blueprint Section 5
   app.route('/auth', authRoutes);
@@ -102,7 +110,7 @@ export function createKanbanApp(adapters) {
   app.onError((err, c) => {
     const mapped = err instanceof AppError ? err : mapDatabaseError(err);
     if (mapped.httpStatus >= 500) {
-      console.error('[SLDM Kanban Server Error]', err);
+      console.error('[SLDM Kanban Server Error]', c.req.method, mapped.code);
     }
     return c.json(mapped.toJSON(), mapped.httpStatus);
   });
