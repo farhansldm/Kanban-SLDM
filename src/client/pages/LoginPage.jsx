@@ -1,3 +1,4 @@
+import { PasswordForm } from '../components/ui/PasswordForm.jsx';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, Lock, ShieldCheck, Terminal } from 'lucide-react';
 import { authApi } from '../lib/api-client.js';
@@ -113,6 +114,8 @@ export function LoginPage({
               <div className="h-10 w-full animate-pulse rounded-lg bg-slate-100" />
               <div className="h-4 w-2/3 animate-pulse rounded bg-slate-100" />
             </div>
+          ) : authConfig?.passwordMode ? (
+            <PasswordForm firstAdmin={authConfig.firstAdmin} />
           ) : (
             <div className="space-y-4">
               <button

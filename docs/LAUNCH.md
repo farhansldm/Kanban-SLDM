@@ -13,6 +13,8 @@ Local checks have passed. Live authentication, hosting, backup scheduling and te
 
 ## 2. Set up staging
 
+For the self-managed Node password board, follow [password setup](PASSWORDS.md) in place of Google configuration and Google-specific tests below. Check first admin creation, invitation activation, code expiry, reset, sign-out and deactivation on staging.
+
 1. Follow the [deployment guide](ADMIN_DEPLOY_AND_RECOVERY.md) for the chosen host. Use a separate database, HTTPS origin and secrets. Register the exact Google callback for each environment.
 2. For Node, build the approved commit using `npm ci` and `npm run build`. Use loopback behind a local reverse proxy. Set `HOST=0.0.0.0` only if required inside a network-isolated hosting container. Set the absolute volume path, HTTPS origin, Google credentials, allowed domain and admin email. Run `npm run preflight`, then `npm run db:migrate` and `npm start`. Restart after each build.
 3. For Workers, set the D1 binding and secrets for each environment. Apply staging migrations and deploy staging first. Connect the custom hostname in the provider account.

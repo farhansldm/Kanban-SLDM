@@ -72,6 +72,7 @@ peopleRoutes.post('/', requireAdmin, async (c) => {
   return c.json(
     {
       person,
+      setupCode: c.get('newCode')?.(db.sqlite, person.id),
       inviteShareUrl: `${env.appOrigin}/login`,
     },
     201

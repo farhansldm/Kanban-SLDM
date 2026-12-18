@@ -38,14 +38,15 @@ export function resolveServerEnv(rawEnv = {}, requestOrigin = 'http://localhost:
     rawEnv.APP_ORIGIN && appOrigin.startsWith('https://') &&
     googleRedirectUri === appOrigin + '/auth/callback'
   );
-  const googleConfigured = Boolean(
+  const passwordMode = rawEnv.AUTH_MODE === 'password';
+  const googleConfigured = !passwordMode && Boolean(
     validOrigin && googleClientId &&
       googleClientSecret &&
       !googleClientId.startsWith('your-google-') &&
       !googleClientSecret.startsWith('your-google-')
   );
 
-  const devAuthEnabled = environment === 'test' &&
+  const devAuthEnabled = !passwordMode && environment === 'test' &&
     rawEnv.ENABLE_DEV_AUTH === 'true' &&
     ['localhost', '127.0.0.1'].includes(new URL(appOrigin).hostname) &&
     new URL(requestOrigin).origin === appOrigin;
@@ -71,6 +72,7 @@ export function resolveServerEnv(rawEnv = {}, requestOrigin = 'http://localhost:
     googleRedirectUri,
     googleAllowedHd: googleAllowedHd || null,
     googleConfigured,
+    passwordMode,
     devAuthEnabled,
     bootstrapAdminEmail: bootstrapAdminEmail || null,
     bootstrapAdminName,

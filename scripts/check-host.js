@@ -9,7 +9,7 @@ import Database from 'better-sqlite3';
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'kanban-smoke-'));
 const db = path.join(folder, 'check.db');
 const env = {
-  ...process.env, SQLITE_DB_PATH: db, ENVIRONMENT: 'staging', HOST: '127.0.0.1', PORT: '0',
+  ...process.env, AUTH_MODE: 'google', SQLITE_DB_PATH: db, ENVIRONMENT: 'staging', HOST: '127.0.0.1', PORT: '0',
   APP_ORIGIN: 'https://staging.example.test', ENABLE_DEV_AUTH: 'false',
   GOOGLE_CLIENT_ID: 'local-check.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'local-check',
   GOOGLE_REDIRECT_URI: 'https://staging.example.test/auth/callback', GOOGLE_ALLOWED_HD: 'example.test',

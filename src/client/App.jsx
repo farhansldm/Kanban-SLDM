@@ -10,6 +10,8 @@ import { useRouter } from './hooks/useRouter.js';
 import { SessionProvider, useSession } from './hooks/useSession.jsx';
 import { WorkspaceLayout } from './components/layout/WorkspaceLayout.jsx';
 import { ToastRegion } from './components/ui/ToastRegion.jsx';
+import { PasswordForm } from './components/ui/PasswordForm.jsx';
+import { Modal } from './components/ui/Modal.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 
 const BoardPage = React.lazy(() => import('./pages/BoardPage.jsx')
@@ -34,6 +36,7 @@ function WorkspaceShell({ toasts, pushToast, dismissToast }) {
     logout,
   } = useSession();
 
+  const [changing, setChanging] = useState(false);
   const [projects, setProjects] = useState([]);
   const [availableLabels, setAvailableLabels] = useState([]);
   const [people, setPeople] = useState([]);
@@ -227,12 +230,16 @@ function WorkspaceShell({ toasts, pushToast, dismissToast }) {
         onSelectProject={handleSelectProject}
         onOpenNewTask={() => setIsNewTaskOpen(true)}
         onLogout={handleLogout}
+        onChangePassword={() => setChanging(true)}
       >
         <React.Suspense fallback={<div className="m-6 h-48 animate-pulse rounded-xl bg-slate-100" role="status" aria-label="Loading workspace" />}>
         {pageContent}
       </React.Suspense>
       </WorkspaceLayout>
 
+      {changing && user.passwordMode && <Modal isOpen onClose={() => setChanging(false)} title="Change password">
+        <PasswordForm change />
+      </Modal>}
       {isNewTaskOpen && <React.Suspense fallback={<span role="status">Loading task form…</span>}>
       <TaskCreateModal
         isOpen={isNewTaskOpen}

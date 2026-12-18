@@ -4,6 +4,7 @@ import { seedPilotWorkspace } from './fixtures.js';
 process.env.SQLITE_DB_PATH = ':memory:';
 process.env.ENVIRONMENT = 'test';
 process.env.NODE_ENV = 'test';
+process.env.AUTH_MODE = 'test';
 process.env.APP_ORIGIN = 'http://127.0.0.1:18787';
 process.env.ENABLE_DEV_AUTH = 'true';
 const { app } = await import('../../src/server/node-server.js');

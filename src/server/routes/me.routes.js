@@ -13,7 +13,7 @@ meRoutes.get('/', requireMember, async (c) => {
 
   return c.json({
     authenticated: true,
-    user: person,
+    user: { ...person, passwordMode: Boolean(c.get('newCode')) },
     csrfToken: session.csrfToken,
     sessionExpiresAt: session.expiresAt,
   });

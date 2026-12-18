@@ -32,6 +32,7 @@ export function WorkspaceLayout({
   onSelectProject,
   onOpenNewTask,
   onLogout,
+  onChangePassword,
   children,
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -274,6 +275,8 @@ export function WorkspaceLayout({
             <LogOut className="h-4 w-4" />
           </button>
         </div>
+        {user?.passwordMode && <button type="button" onClick={onChangePassword}
+          className="mt-1 w-full rounded-md py-2 text-xs text-slate-200 hover:bg-slate-800">Change password</button>}
       </div>
     </div>
   );

@@ -38,6 +38,8 @@ authRoutes.get('/config', async (c) => {
   const env = c.get('appEnv');
 
   return c.json({
+    passwordMode: Boolean(c.get('newCode')),
+    firstAdmin: Boolean(c.get('newCode')) && !c.get('db').sqlite.prepare('SELECT 1 FROM people LIMIT 1').get(),
     googleConfigured: env.googleConfigured,
     allowedHostedDomain: env.googleAllowedHd,
     devAuthEnabled: env.devAuthEnabled,
