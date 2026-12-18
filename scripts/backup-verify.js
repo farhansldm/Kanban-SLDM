@@ -21,6 +21,8 @@ import { NodeD1Database } from '../src/server/db/node-d1-adapter.js';
 import { exportWorkspaceSnapshot } from './backup-export.js';
 
 const EXPECTED_TABLES = [
+  'password_credentials',
+  'password_codes',
   'admin_changes',
   'oauth_states',
   'people',
@@ -32,6 +34,7 @@ const EXPECTED_TABLES = [
 ];
 
 const EXPECTED_TRIGGERS = [
+  'clear_password_code',
   'validate_admin_change',
   'restore_unowned_work',
   'project_unique_insert',

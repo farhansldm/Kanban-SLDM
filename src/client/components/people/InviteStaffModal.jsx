@@ -58,8 +58,8 @@ export function InviteStaffModal({
         isOpen={isOpen}
         onClose={onClose}
         size="sm"
-        title="Invitation added"
-        subtitle="Share the workspace sign-in link with your teammate via Slack or email."
+        title={createdInviteResult.setupCode ? "Set up account access" : "Invitation added"}
+        subtitle={createdInviteResult.setupCode ? 'Share this code privately. No email has been sent.' : 'Share the workspace sign-in link with your teammate.'}
         footer={
           <button
             type="button"
@@ -79,10 +79,16 @@ export function InviteStaffModal({
             </p>
           </div>
 
-          <p className="text-slate-600">
+          {createdInviteResult.setupCode ? <div>
+            <label>One-time setup code
+              <input readOnly className="my-2 w-full rounded border p-2 font-mono" value={createdInviteResult.setupCode}
+                onFocus={event => event.target.select()} />
+            </label>
+            Use this code within 30 minutes to set a password. A new code replaces the old one.
+          </div> : <p className="text-slate-600">
             Their invitation is currently <strong>Pending</strong>. On their first verified
             sign-in, their account will automatically activate and appear in assignee pickers.
-          </p>
+          </p>}
 
           <div>
             <label className="block text-[11px] font-semibold text-slate-600">

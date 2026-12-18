@@ -4,6 +4,8 @@ This runbook enables SLDM's **Hosting Owner** and **Backup Admin** to configure 
 
 ---
 
+For self-managed Node accounts, follow [password access](PASSWORDS.md) and skip Google registration. The Google settings below apply only to the Google login option.
+
 ## 1. Google Workspace OpenID Connect (OIDC) Setup
 
 1. Open the [Google Cloud Console](https://console.cloud.google.com/) under an SLDM-owned project.

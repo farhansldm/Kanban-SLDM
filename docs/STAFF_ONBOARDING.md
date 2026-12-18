@@ -4,7 +4,11 @@ Welcome to **SLDM Kanban**, our shared workspace for **Websites**, **Marketing**
 
 ---
 
-## 1. Signing In for the First Time
+## 1. Signing in
+
+For a password board, ask your administrator for a setup code. Choose **Use a setup or reset code**, enter the invited email and code, then choose a password of at least 15 characters. Use your email and password on future visits. If a code expires after 30 minutes, ask for a new one.
+
+### Google workspaces only
 
 1. An SLDM Admin will add your work email (`you@sldm.co`) and share the board URL via Slack or email.
 2. Open the board link and click **Continue with Google Workspace**.

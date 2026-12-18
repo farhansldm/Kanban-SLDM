@@ -36,6 +36,7 @@ export async function exportWorkspaceSnapshot(db) {
     { results: projectLabels },
     { results: tasks },
     { results: taskEvents },
+    { results: credentials },
   ] = await db.batch([
     db.prepare('SELECT * FROM people ORDER BY created_at ASC, id ASC'),
     db.prepare('SELECT * FROM projects ORDER BY created_at ASC, id ASC'),
@@ -46,6 +47,7 @@ export async function exportWorkspaceSnapshot(db) {
     db.prepare('SELECT * FROM tasks ORDER BY created_at ASC, id ASC'),
     db
       .prepare('SELECT * FROM task_events ORDER BY created_at ASC, task_version ASC, id ASC'),
+    db.prepare('SELECT * FROM password_credentials ORDER BY person_id'),
   ]);
 
   const tables = {
@@ -54,6 +56,7 @@ export async function exportWorkspaceSnapshot(db) {
     project_labels: projectLabels,
     tasks,
     task_events: taskEvents,
+    ...(credentials.length ? { password_credentials: credentials } : {}),
   };
 
   const checksumSha256 = computeSnapshotChecksum(tables);
@@ -103,6 +106,7 @@ if (isDirectRun) {
   const db = new NodeD1Database(dbPath);
   try {
     const snapshot = await exportWorkspaceSnapshot(db);
+    if (snapshot.tables.password_credentials) throw new Error('Use npm run ops:backup for password workspaces.');
     const resolvedOut = path.resolve(outPath);
     fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
     fs.writeFileSync(resolvedOut, `${JSON.stringify(snapshot, null, 2)}

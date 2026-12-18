@@ -15,6 +15,7 @@
     "preflight": "node scripts/preflight.js",
     "test:scale": "node tests/scale.js",
     "test:host": "node scripts/check-host.js",
+    "local": "npm run build && node scripts/local-password.js",
     "start": "node src/server/node-server.js --production",
     "cf:dev": "npm run build && wrangler dev",
     "cf:deploy:staging": "npm run build && wrangler deploy --env staging",

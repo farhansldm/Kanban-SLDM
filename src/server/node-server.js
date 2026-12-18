@@ -8,6 +8,7 @@
  *   on the exact same origin!
  */
 
+import { registerPasswords, newCode } from './auth/passwords.js';
 import { serve } from '@hono/node-server';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,7 +70,24 @@ if (process.argv.includes('--production')) process.env.NODE_ENV = 'production';
 const nodeDb = getNodeDatabase();
 applyMigrationsToNodeDb(nodeDb);
 
+const passwordMode = process.env.AUTH_MODE === 'password';
+if (passwordMode && (!process.env.APP_ORIGIN || !URL.canParse(process.env.APP_ORIGIN) ||
+    new URL(process.env.APP_ORIGIN).origin !== process.env.APP_ORIGIN ||
+    !(process.env.APP_ORIGIN.startsWith('https://') ||
+      (['localhost', '127.0.0.1'].includes(new URL(process.env.APP_ORIGIN).hostname) &&
+       ['localhost','127.0.0.1'].includes(process.env.HOST || '127.0.0.1'))))) {
+  throw new Error('Password login needs an exact HTTPS origin or a loopback-only local server.');
+}
+if (passwordMode && process.env.ENABLE_DEV_AUTH === 'true') throw new Error('Disable development login in password mode.');
+if (!passwordMode && nodeDb.sqlite.prepare('SELECT 1 FROM password_credentials LIMIT 1').get()) {
+  throw new Error('This database requires AUTH_MODE=password.');
+}
+if (passwordMode && nodeDb.sqlite.prepare("SELECT 1 FROM people WHERE provider_issuer IS NOT 'local-password' AND status='active' LIMIT 1").get()) {
+  throw new Error('Use a separate password database. Existing identities require an explicit migration.');
+}
 const app = createKanbanApp({
+  registerPasswords: passwordMode ? registerPasswords : null,
+  newCode: passwordMode ? newCode : null,
   compressResponses: true,
   peer: c => c.env?.incoming?.socket?.remoteAddress,
   resolveDb: () => nodeDb,

@@ -3,7 +3,7 @@ import { Modal } from '../components/ui/Modal.jsx';
 import React, { useMemo, useState } from 'react';
 import { RotateCcw, Shield, UserPlus, UserX } from 'lucide-react';
 import { PERSON_ROLES, PERSON_STATUS } from '../../shared/constants.js';
-import { peopleApi } from '../lib/api-client.js';
+import { apiRequest, peopleApi } from '../lib/api-client.js';
 import { formatTimestamp, getInitials } from '../lib/dates.js';
 import { InviteStaffModal } from '../components/people/InviteStaffModal.jsx';
 import { OffboardStaffModal } from '../components/people/OffboardStaffModal.jsx';
@@ -94,6 +94,18 @@ export function PeoplePage({
     } finally {
       setInviteSubmitting(false);
     }
+  };
+
+  const issueCode = async person => {
+    if (!window.confirm('Issue a private code for ' + person.email + '? Any earlier code will stop working.')) return;
+    setBusyPersonId(person.id);
+    try {
+      const result = await apiRequest('/api/people/' + encodeURIComponent(person.id) + '/password-code', { method: 'POST' });
+      setCreatedInviteResult({ ...result, person });
+      setInviteOpen(true);
+    } catch (err) {
+      onPushToast({ tone: 'error', message: err.message });
+    } finally { setBusyPersonId(null); }
   };
 
   const handleRoleChange = async (person, nextRole) => {
@@ -336,6 +348,9 @@ export function PeoplePage({
 
                     {isAdmin ? (
                       <td className="px-4 py-3 text-right">
+                        {currentUser?.passwordMode && !isSelf && person.status !== PERSON_STATUS.INACTIVE &&
+                          <button type="button" disabled={isBusy} onClick={() => issueCode(person)}
+                            className="mr-2 rounded border px-2 py-1 text-blue-700">Issue code</button>}
                         {person.status !== PERSON_STATUS.INACTIVE ? (
                           <button
                             type="button"
@@ -381,7 +396,7 @@ export function PeoplePage({
         isSubmitting={inviteSubmitting}
         error={inviteError}
         createdInviteResult={createdInviteResult}
-        onClose={() => setInviteOpen(false)}
+        onClose={() => { setInviteOpen(false); setCreatedInviteResult(null); }}
         onSubmitInvite={handleSubmitInvite}
       />
 

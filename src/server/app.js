@@ -43,6 +43,7 @@ export function createKanbanApp(adapters) {
     c.set('peer', adapters.peer?.(c) || 'local');
     c.set('db', db);
     c.set('appEnv', appEnv);
+    c.set('newCode', adapters.newCode);
     await next();
   });
 
@@ -86,6 +87,7 @@ export function createKanbanApp(adapters) {
   app.use('/api/*', minuteLimit(360, c => c.get('person')?.id || c.get('peer')));
 
   // 5. Mount domain route groups matching Blueprint Section 5
+  adapters.registerPasswords?.(app);
   app.route('/auth', authRoutes);
   app.route('/api/me', meRoutes);
   app.route('/api/people', peopleRoutes);

@@ -126,6 +126,10 @@ export function restoreWorkspaceSnapshot(db, snapshot) {
       }
     }
 
+    for (const row of snapshot.tables.password_credentials || []) {
+      db.sqlite.prepare('INSERT INTO password_credentials VALUES (?,?)').run(row.person_id, row.verifier);
+    }
+
     // 4. Insert `projects` temporarily unarchived (`archived_at = NULL`) so historical
     //    tasks belonging to archived projects satisfy `trg_tasks_guard_archived_project_insert`.
     const insertProjectStmt = db.sqlite.prepare(
