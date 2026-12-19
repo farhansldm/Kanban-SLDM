@@ -4,7 +4,11 @@ One private board for Websites, Marketing and internal SEO. React, Hono, SQLite 
 
 Start with the [SLDM launch checklist](docs/LAUNCH.md) for setup, test results and rollout decisions.
 
-## Hosting build
+## cPanel hosting
+
+Run `npm run build:cpanel` for the standalone PHP and MySQL release in `dist-cpanel`. Read [the installation guide](cpanel/INSTALL.md) first. Only the contents of `public` belong in the subdomain document root. This release has its own empty database.
+
+## Node hosting build
 
 Run `npm run build:host` to generate the deployable Node.js and SQLite app in `dist`. Follow the [hosting instructions](hosting/HOSTING.md). Never expose the release directory as a public static site.
 

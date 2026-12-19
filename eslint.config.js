@@ -4,7 +4,7 @@ import react from 'eslint-plugin-react';
 import hooks from 'eslint-plugin-react-hooks';
 
 export default [
-  { ignores: ['dist/**', '.wrangler/**', 'coverage/**', 'playwright-report/**', 'test-results/**', '.lighthouse/**'] },
+  { ignores: ['dist/**', 'dist-cpanel/**', '.wrangler/**', 'coverage/**', 'playwright-report/**', 'test-results/**', '.lighthouse/**'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx}'],

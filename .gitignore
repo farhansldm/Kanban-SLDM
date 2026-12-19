@@ -25,3 +25,5 @@ backups/
 *.db-wal
 *.db-shm
 .lighthouse/
+dist-cpanel/
+cpanel/private/config.php
