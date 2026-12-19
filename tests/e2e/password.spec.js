@@ -1,3 +1,4 @@
+import { startPhp } from '../helpers/php-server.js';
 import { test, expect } from '@playwright/test';
 import { serve } from '@hono/node-server';
 import { randomBytes } from 'node:crypto';
@@ -11,12 +12,22 @@ test('administrator and employee run a complete password workspace', async ({ br
   test.setTimeout(120000);
   const origin = 'http://127.0.0.1:18892';
   const key = randomBytes(24).toString('hex');
-  Object.assign(process.env, { AUTH_MODE: 'password', ENABLE_DEV_AUTH: 'false',
-    ENVIRONMENT: 'development', NODE_ENV: 'development', APP_ORIGIN: origin,
-    PASSWORD_SETUP_KEY: key, SQLITE_DB_PATH: ':memory:' });
-  const { app } = await import('../../src/server/node-server.js');
-  const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: 18892 });
-  await once(server, 'listening');
+  const php = process.env.TEST_CPANEL === '1';
+  let close;
+  if (php) close = await startPhp(key,origin);
+  else {
+    Object.assign(process.env, { AUTH_MODE: 'password', ENABLE_DEV_AUTH: 'false',
+      ENVIRONMENT: 'development', NODE_ENV: 'development', APP_ORIGIN: origin,
+      PASSWORD_SETUP_KEY: key, SQLITE_DB_PATH: ':memory:' });
+    const { app } = await import('../../src/server/node-server.js');
+    const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: 18892 });
+    await once(server, 'listening');
+    close = () => {
+      server.close();
+      server.closeAllConnections();
+      getNodeDatabase().close();
+    };
+  }
   const employee = await browser.newPage({ viewport: admin.viewportSize(), isMobile, hasTouch: isMobile });
   const owner = 'owner@example.test';
   const staff = 'employee@example.test';
@@ -90,6 +101,22 @@ test('administrator and employee run a complete password workspace', async ({ br
     await admin.locator('#new-task-assignee').selectOption({ label: 'Sam (' + staff + ')' });
     await admin.locator('button[form=task-create-form]').click();
     await expect(admin.getByRole('dialog')).toHaveCount(0);
+    const list = async query => {
+      const response = await employee.request.get(origin+'/api/tasks?'+query);
+      expect(response.ok()).toBe(true);
+      return response.json();
+    };
+    const filtered = await list('area=Websites&label=Shopify&q=Publish&view=mine');
+    expect(filtered.totalMatchingCards).toBe(1);
+    expect((await list('label=TikTok')).totalMatchingCards).toBe(0);
+    const original = filtered.columns.pending.items[0];
+    const endpoint = origin+'/api/tasks/'+original.id;
+    expect((await employee.request.patch(endpoint, {
+      headers: { ...headers, 'X-CSRF-Token':'wrong' }, data:{ version:original.version, title:'Invalid' },
+    })).status()).toBe(403);
+    expect((await employee.request.patch(endpoint, {
+      headers, data:{ version:original.version+1, title:'Conflicting edit' },
+    })).status()).toBe(409);
     await employee.goto(origin);
     await employee.getByRole('group', {name:'Board scope'}).getByText('My Tasks').click();
     const tab = async label => { if (isMobile) await employee.getByRole('tab', { name: new RegExp(label) }).click(); };
@@ -137,9 +164,9 @@ test('administrator and employee run a complete password workspace', async ({ br
     await admin.getByRole('button',{name:/Archived \(/}).click();
     await button(admin,'Restore').click();
     await expect(button(admin,'Restore')).toHaveCount(0);
-    const db = getNodeDatabase();
-    expect(db.sqlite.prepare('SELECT status, assignee_id, description FROM tasks').get()).toEqual({
-      status:'pending', assignee_id:null, description:'Checked checkout on phone',
+    const tasks = async () => (await (await admin.request.get(origin+'/api/tasks')).json()).columns;
+    expect((await tasks()).pending.items[0]).toMatchObject({
+      status:'pending', assigneeId:null, description:'Checked checkout on phone',
     });
     await admin.goto(origin + '/people');
     await button(row,'Reactivate').click();
@@ -170,8 +197,25 @@ test('administrator and employee run a complete password workspace', async ({ br
     await employee.locator('button[form=assign-to-start-form]').click();
     await tab('In Progress');
     await expect(review).toContainText('Sam');
-    expect(db.sqlite.prepare("SELECT status,assignee_id FROM tasks WHERE title='Review campaign'").get())
-      .toEqual({status:'in_progress',assignee_id:member.user.id});
+    expect((await tasks()).in_progress.items[0]).toMatchObject({
+      title:'Review campaign',status:'in_progress',assigneeId:member.user.id,
+    });
+    expect((await list('triage=blocked')).totalMatchingCards).toBe(1);
+    if (php) {
+      const payload = { id: 'pagination-check', title:'Pagination check', projectId:original.projectId };
+      const create = () => employee.request.post(origin+'/api/tasks',{headers:{
+        ...headers, 'X-CSRF-Token': latest.csrfToken,
+      },data:payload});
+      const latest = await (await employee.request.get(origin+'/api/me')).json();
+      expect((await create()).status()).toBe(201);
+      expect((await create()).status()).toBe(200);
+      const page = (await list('limit=1')).columns.pending;
+      expect(page.totalCount).toBe(2);
+      expect(page.hasMore).toBe(true);
+      const tail = (await list('column=pending&limit=1&cursorPending='+encodeURIComponent(page.nextCursor))).columns.pending;
+      expect(tail.items[0].id).not.toBe(page.items[0].id);
+      expect(tail.hasMore).toBe(false);
+    }
     await nav(employee,'Sign out');
     await expect(button(employee,'Sign in')).toBeVisible();
     await button(admin, 'Done').click();
@@ -189,19 +233,20 @@ test('administrator and employee run a complete password workspace', async ({ br
     await ownerRow.getByRole('combobox').selectOption('member');
     await expect(button(admin, 'Add Staff Member')).toHaveCount(0);
     await expect(ownerRow.getByRole('combobox')).toHaveCount(0);
-    const snapshot = await exportWorkspaceSnapshot(db);
-    const restored = new NodeD1Database(':memory:');
-    try {
-      restoreWorkspaceSnapshot(restored,snapshot);
-      expect((await verifyWorkspaceIntegrity(restored,snapshot)).ok).toBe(true);
-      expect(restored.sqlite.prepare('SELECT count(*) AS n FROM password_credentials').get().n).toBe(2);
-      expect(restored.sqlite.prepare('SELECT count(*) AS n FROM password_codes').get().n).toBe(0);
-    } finally { restored.close(); }
+    if (!php) {
+      const db = getNodeDatabase();
+      const snapshot = await exportWorkspaceSnapshot(db);
+      const restored = new NodeD1Database(':memory:');
+      try {
+        restoreWorkspaceSnapshot(restored,snapshot);
+        expect((await verifyWorkspaceIntegrity(restored,snapshot)).ok).toBe(true);
+        expect(restored.sqlite.prepare('SELECT count(*) AS n FROM password_credentials').get().n).toBe(2);
+        expect(restored.sqlite.prepare('SELECT count(*) AS n FROM password_codes').get().n).toBe(0);
+      } finally { restored.close(); }
+    }
     expect(errors).toEqual([]);
   } finally {
     await employee.close();
-    server.close();
-    server.closeAllConnections();
-    getNodeDatabase().close();
+    await close();
   }
 });
