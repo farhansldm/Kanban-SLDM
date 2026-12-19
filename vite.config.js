@@ -19,6 +19,8 @@ export default defineConfig({
     sourcemap: false,
   },
   server: {
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/data/**',
+      '**/backups/**', '**/*.db*', '**/*.sldm', '**/First setup.txt'] },
     port: 5173,
     strictPort: true,
     proxy: {

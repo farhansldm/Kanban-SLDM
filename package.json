@@ -8,7 +8,7 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "dev": "node scripts/migrate.js && concurrently -n api,web -c cyan,green \"npm run dev:api\" \"npm run dev:client\"",
+    "dev": "concurrently -n api,web -c cyan,green \"npm run dev:api\" \"npm run dev:client\"",
     "dev:api": "node --watch src/server/node-server.js",
     "dev:client": "vite",
     "build": "vite build",
