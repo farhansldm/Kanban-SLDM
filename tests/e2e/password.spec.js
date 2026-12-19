@@ -12,7 +12,7 @@ test('administrator and employee run a complete password workspace', async ({ br
   test.setTimeout(120000);
   const origin = 'http://127.0.0.1:18892';
   const key = randomBytes(24).toString('hex');
-  const php = process.env.TEST_CPANEL === '1';
+  const php = ['1','sqlite'].includes(process.env.TEST_CPANEL);
   let close;
   if (php) close = await startPhp(key,origin);
   else {
@@ -140,7 +140,11 @@ test('administrator and employee run a complete password workspace', async ({ br
     await employee.getByLabel('Current password').fill(password);
     await employee.getByLabel('New password', {exact:true}).fill(next);
     await employee.getByLabel('Confirm password').fill(next);
-    await button(employee,'Save and sign out').click();
+    const [changed] = await Promise.all([
+      employee.waitForResponse(r => r.url()===origin+'/auth/password/change' && r.request().method()==='POST'),
+      button(employee,'Save and sign out').click(),
+    ]);
+    expect(changed.status()).toBe(200);
     await expect(button(employee,'Sign in')).toBeVisible();
     await login(employee,staff,password);
     await expect(employee.getByRole('alert')).toBeVisible();

@@ -83,7 +83,7 @@ function people(?string $id, ?string $action): never {
         foreach ($openTasks as $task) {
             $statusNext = $next ? $task['status'] : 'pending';
             $now = stamp();
-            sql('UPDATE tasks SET assigneeId=?, lastStageChangeAt=IF(status=?,lastStageChangeAt,?),
+            sql('UPDATE tasks SET assigneeId=?, lastStageChangeAt=CASE WHEN status=? THEN lastStageChangeAt ELSE ? END,
                 status=?,version=version+1,updatedAt=? WHERE id=?',[$next,$statusNext,$now,$statusNext,$now,$task['id']]);
             recordChanges($task+['assigneeId'=>$id],$statusNext,$next,$task['version']+1);
         }

@@ -76,7 +76,8 @@ function board(): never {
         $params[] = $q['area'];
     }
     if (isset($q['label']) && $q['label']!=='') {
-        $where .= ' AND JSON_CONTAINS(LOWER(p.labels),JSON_QUOTE(LOWER(?)))';
+        $where .= defined('SLDM_PREVIEW') ? ' AND has_label(p.labels,?)'
+            : ' AND JSON_CONTAINS(LOWER(p.labels),JSON_QUOTE(LOWER(?)))';
         $params[] = $q['label'];
     }
     if (isset($q['q']) && trim($q['q'])!=='') {

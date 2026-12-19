@@ -3,7 +3,9 @@ declare(strict_types=1);
 function throttle(string $key, int $limit): void {
     $slot = intdiv(time(), 600);
     $bucket = digest($key.':'.$slot);
-    sql('INSERT INTO attempts VALUES (?,1,?) ON DUPLICATE KEY UPDATE hits=hits+1', [$bucket,($slot+1)*600]);
+    $upsert = defined('SLDM_PREVIEW') ? 'ON CONFLICT(bucket) DO UPDATE SET hits=hits+1'
+        : 'ON DUPLICATE KEY UPDATE hits=hits+1';
+    sql('INSERT INTO attempts VALUES (?,1,?) '.$upsert, [$bucket,($slot+1)*600]);
     if (one('SELECT hits FROM attempts WHERE bucket=?', [$bucket])['hits'] > $limit) {
         fail('Too many attempts. Try again in ten minutes.', 429, 'RATE_LIMITED');
     }
@@ -51,7 +53,9 @@ if ($method === 'POST' && $path === '/auth/password/sign-in') {
     $p = one('SELECT * FROM people WHERE email=?', [$mail]);
     if ($setup) {
         if (!one('SELECT id FROM people LIMIT 1')) {
-            if (strlen($config['setup']) < 32 || !hash_equals($config['setup'], $code)) badLogin();
+            if ($preview) {
+                if (!hash_equals($config['setupDigest'],digest($code))) badLogin();
+            } elseif (strlen($config['setup']) < 32 || !hash_equals($config['setup'], $code)) badLogin();
             $id = token();
             sql("INSERT INTO people(id,email,displayName,role,status,createdAt,updatedAt)
                 VALUES (?,?,?,'admin','pending',?,?)", [$id,$mail,substr(explode('@',$mail)[0],0,120),stamp(),stamp()]);

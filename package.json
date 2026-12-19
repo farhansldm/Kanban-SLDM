@@ -12,6 +12,7 @@
     "dev:api": "node --watch src/server/node-server.js",
     "dev:client": "vite",
     "build": "vite build",
+    "build:preview": "npm run build && node scripts/package-preview.js",
     "build:cpanel": "npm run build && node scripts/package-cpanel.js",
     "build:host": "npm run build && node scripts/package-host.js",
     "preflight": "node scripts/preflight.js",

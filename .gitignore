@@ -27,3 +27,4 @@ backups/
 .lighthouse/
 dist-cpanel/
 cpanel/private/config.php
+dist-preview-*/
