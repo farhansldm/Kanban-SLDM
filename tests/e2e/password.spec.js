@@ -147,8 +147,48 @@ test('administrator and employee run a complete password workspace', async ({ br
     const reset = await admin.getByLabel('One-time setup code').inputValue();
     await login(employee,staff,password,reset);
     await board(employee);
+    // Staff can create intake. Starting unowned work must require an active assignee.
+    await employee.keyboard.press('n');
+    await employee.locator('#new-task-project').selectOption({ label: 'Advertising (Marketing)' });
+    await employee.getByPlaceholder('Task title').fill('Review campaign');
+    await employee.locator('#new-task-assignee').selectOption('');
+    await employee.locator('#new-task-due').fill('2030-05-01');
+    await employee.getByText('Flag task as blocked').click();
+    await employee.getByPlaceholder(/What is blocking/).fill('Waiting for creative');
+    await employee.locator('button[form=task-create-form]').click();
+    await expect(employee.getByRole('dialog')).toHaveCount(0);
+    await tab('Pending');
+    const review = button(employee, 'Open task: Review campaign').locator('xpath=ancestor::article');
+    await expect(review).toContainText('Waiting for creative');
+    if (isMobile) {
+      await review.getByRole('button', { name: /Move card status/ }).click();
+      await employee.getByRole('menuitem', { name: /^In Progress/ }).click();
+    } else {
+      await review.dragTo(employee.getByRole('region', { name: /^In Progress column/ }));
+    }
+    await employee.locator('#assign-start-select').selectOption(member.user.id);
+    await employee.locator('button[form=assign-to-start-form]').click();
+    await tab('In Progress');
+    await expect(review).toContainText('Sam');
+    expect(db.sqlite.prepare("SELECT status,assignee_id FROM tasks WHERE title='Review campaign'").get())
+      .toEqual({status:'in_progress',assignee_id:member.user.id});
     await nav(employee,'Sign out');
     await expect(button(employee,'Sign in')).toBeVisible();
+    await button(admin, 'Done').click();
+    const ownerRow = admin.getByRole('row').filter({ hasText: owner });
+    await ownerRow.getByRole('button', { name: /Edit name/ }).click();
+    await admin.getByLabel('Display name', { exact: true }).fill('Workspace lead');
+    await button(admin, 'Save name').click();
+    await expect(ownerRow).toContainText('Workspace lead');
+    if (isMobile) await admin.getByLabel('Open navigation menu').click();
+    const sidebar = isMobile ? admin.getByRole('dialog') : admin.getByRole('complementary');
+    await expect(sidebar.getByText('Workspace lead', { exact: true })).toBeVisible();
+    if (isMobile) await sidebar.getByRole('button', { name: 'Close navigation menu' }).click();
+    await row.getByRole('combobox').selectOption('admin');
+    await expect(ownerRow.getByRole('combobox')).toBeEnabled();
+    await ownerRow.getByRole('combobox').selectOption('member');
+    await expect(button(admin, 'Add Staff Member')).toHaveCount(0);
+    await expect(ownerRow.getByRole('combobox')).toHaveCount(0);
     const snapshot = await exportWorkspaceSnapshot(db);
     const restored = new NodeD1Database(':memory:');
     try {
