@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import Database from 'better-sqlite3';
+import Database from '../src/server/db/sqlite.js';
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'kanban-smoke-'));
 const db = path.join(folder, 'check.db');
@@ -59,9 +59,9 @@ try {
     await run();
     const sql = new Database(db, { readonly: true });
     try {
-      assert.equal(sql.prepare('SELECT COUNT(*) FROM oauth_states').pluck().get(), expected);
-      assert.equal(sql.prepare('SELECT COUNT(*) FROM people').pluck().get(), 0);
-      assert.equal(sql.pragma('integrity_check', { simple: true }), 'ok');
+      assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM oauth_states').get().n, expected);
+      assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM people').get().n, 0);
+      assert.equal(sql.pragma('integrity_check')[0].integrity_check, 'ok');
     } finally { sql.close(); }
   }
   console.log('Two server starts, HTTPS sign-in redirect, private API, assets and SQLite persistence passed.');

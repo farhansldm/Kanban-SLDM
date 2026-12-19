@@ -12,6 +12,7 @@
     "dev:api": "node --watch src/server/node-server.js",
     "dev:client": "vite",
     "build": "vite build",
+    "build:host": "npm run build && node scripts/package-host.js",
     "preflight": "node scripts/preflight.js",
     "test:scale": "node tests/scale.js",
     "test:host": "node scripts/check-host.js",
@@ -30,6 +31,7 @@
     "db:backup": "node scripts/backup-export.js",
     "db:restore": "node scripts/backup-restore.js",
     "db:verify": "node scripts/backup-verify.js",
+    "test:package": "node scripts/package-host.js && node scripts/check-package.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
@@ -37,7 +39,6 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.12",
-    "better-sqlite3": "^13.2.0",
     "hono": "^5.0.3",
     "jose": "^5.9.6",
     "lucide-react": "^0.468.0",

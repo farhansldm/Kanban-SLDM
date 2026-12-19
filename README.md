@@ -4,6 +4,10 @@ One private board for Websites, Marketing and internal SEO. React, Hono, SQLite 
 
 Start with the [SLDM launch checklist](docs/LAUNCH.md) for setup, test results and rollout decisions.
 
+## Hosting build
+
+Run `npm run build:host` to generate the deployable Node.js and SQLite app in `dist`. Follow the [hosting instructions](hosting/HOSTING.md). Never expose the release directory as a public static site.
+
 ## Sign in without Google
 
 For Node and SQLite, use the [email and password guide](docs/PASSWORDS.md). A private setup key creates the first administrator. Administrators share one-time activation codes directly with staff.

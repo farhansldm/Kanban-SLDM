@@ -26,3 +26,4 @@ jobs:
       - run: npm run test:e2e
       - run: npm run test:host
       - run: npm run test:scale
+      - run: npm run test:package
