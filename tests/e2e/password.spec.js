@@ -140,7 +140,11 @@ test('administrator and employee run a complete password workspace', async ({ br
     await employee.getByLabel('Current password').fill(password);
     await employee.getByLabel('New password', {exact:true}).fill(next);
     await employee.getByLabel('Confirm password').fill(next);
-    await button(employee,'Save and sign out').click();
+    const [changed] = await Promise.all([
+      employee.waitForResponse(r => r.url()===origin+'/auth/password/change' && r.request().method()==='POST'),
+      button(employee,'Save and sign out').click(),
+    ]);
+    expect(changed.status()).toBe(200);
     await expect(button(employee,'Sign in')).toBeVisible();
     await login(employee,staff,password);
     await expect(employee.getByRole('alert')).toBeVisible();

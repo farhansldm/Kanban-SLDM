@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
 const WIDTH_CLASSES = Object.freeze({
@@ -26,25 +26,18 @@ export function Modal({
   const panelRef = useRef(null);
   const previousFocusRef = useRef(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen) return undefined;
 
     previousFocusRef.current = document.activeElement;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    const focusTimer = window.setTimeout(() => {
-      if (panelRef.current) {
-        const firstInput = panelRef.current.querySelector(
-          'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button[data-autofocus="true"]'
-        );
-        if (firstInput instanceof HTMLElement) {
-          firstInput.focus();
-        } else {
-          panelRef.current.focus();
-        }
-      }
-    }, 10);
+    // Focus before the first paint so a timer cannot interrupt input in a later field.
+    const firstInput = panelRef.current?.querySelector(
+      'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button[data-autofocus="true"]'
+    );
+    (firstInput || panelRef.current)?.focus({ preventScroll: true });
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
@@ -55,7 +48,6 @@ export function Modal({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      window.clearTimeout(focusTimer);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
       if (previousFocusRef.current instanceof HTMLElement) {
