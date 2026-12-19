@@ -181,7 +181,14 @@ test('administrator and employee run a complete password workspace', async ({ br
     await button(admin, 'Save name').click();
     await expect(ownerRow).toContainText('Workspace lead');
     if (isMobile) await admin.getByLabel('Open navigation menu').click();
-    await expect(admin.getByText('Workspace lead', { exact: true }).first()).toBeVisible();
+    const sidebar = isMobile ? admin.getByRole('dialog') : admin.getByRole('complementary');
+    await expect(sidebar.getByText('Workspace lead', { exact: true })).toBeVisible();
+    if (isMobile) await sidebar.getByRole('button', { name: 'Close navigation menu' }).click();
+    await row.getByRole('combobox').selectOption('admin');
+    await expect(ownerRow.getByRole('combobox')).toBeEnabled();
+    await ownerRow.getByRole('combobox').selectOption('member');
+    await expect(button(admin, 'Add Staff Member')).toHaveCount(0);
+    await expect(ownerRow.getByRole('combobox')).toHaveCount(0);
     const snapshot = await exportWorkspaceSnapshot(db);
     const restored = new NodeD1Database(':memory:');
     try {

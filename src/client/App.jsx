@@ -26,10 +26,9 @@ const TaskCreateModal = React.lazy(() => import('./components/tasks/TaskCreateMo
 function WorkspaceShell({ toasts, pushToast, dismissToast }) {
   const { pathname, search, searchParams, navigate } = useRouter();
   const {
-    user,
+    user: sessionUser,
     isLoading: isSessionLoading,
     isAuthenticated,
-    isAdmin,
     sessionNotice,
     clearSessionNotice,
     loginWithDevAccount,
@@ -40,6 +39,12 @@ function WorkspaceShell({ toasts, pushToast, dismissToast }) {
   const [projects, setProjects] = useState([]);
   const [availableLabels, setAvailableLabels] = useState([]);
   const [people, setPeople] = useState([]);
+  // The refreshed directory reflects profile and role edits made since sign-in.
+  const user = useMemo(() => {
+    const profile = people.find(person => person.id === sessionUser?.id);
+    return profile ? { ...sessionUser, displayName: profile.displayName, role: profile.role } : sessionUser;
+  }, [people, sessionUser]);
+  const isAdmin = user?.role === 'admin';
   const [assignablePeople, setAssignablePeople] = useState([]);
   const [isNewTaskOpen, setIsNewTaskOpen] = useState(false);
   const [boardReloadToken, setBoardReloadToken] = useState(0);
