@@ -53,6 +53,35 @@ async function run() {
 }
 
 try {
+  const local = spawn(process.execPath, ['src/server/node-server.js'], {
+    env: { ...env, AUTH_MODE: '', ENVIRONMENT: 'development', NODE_ENV: 'development',
+      APP_ORIGIN: 'http://localhost:5173', PASSWORD_SETUP_KEY: '', SQLITE_DB_PATH: path.join(folder, 'local.db') },
+    stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true,
+  });
+  const stopped = once(local, 'close');
+  try {
+    let output = '';
+    const port = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Local startup timed out')), 15000);
+      timer.unref();
+      local.stdout.on('data', chunk => {
+        output += chunk;
+        const match = output.match(/localhost:(\d+)/);
+        if (match) { clearTimeout(timer); resolve(match[1]); }
+      });
+    });
+    const config = await (await fetch('http://127.0.0.1:' + port + '/auth/config')).json();
+    assert.equal(config.passwordMode, true);
+    assert.equal(config.googleConfigured, false);
+    assert.equal(config.firstAdmin, true);
+    assert.ok(fs.existsSync(path.join(folder, 'First setup.txt')));
+  } finally {
+    local.kill();
+    await stopped;
+    for (const file of ['local.db', 'local.db-wal', 'local.db-shm', 'First setup.txt']) {
+      fs.rmSync(path.join(folder, file), { force: true });
+    }
+  }
   const check = spawn(process.execPath, ['scripts/preflight.js'], { env, stdio: 'inherit', windowsHide: true });
   assert.equal((await once(check, 'close'))[0], 0);
   for (const expected of [1, 2]) {

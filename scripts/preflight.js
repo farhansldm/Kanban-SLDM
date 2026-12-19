@@ -4,6 +4,7 @@ import { resolveServerEnv } from '../src/server/env.js';
 
 if (fs.existsSync('.env')) process.loadEnvFile('.env');
 const raw = process.env;
+raw.AUTH_MODE ||= 'password';
 const env = resolveServerEnv(raw);
 const errors = [];
 if (!['production', 'staging'].includes(raw.ENVIRONMENT)) errors.push('Set ENVIRONMENT to staging or production.');

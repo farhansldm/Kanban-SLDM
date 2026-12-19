@@ -18,7 +18,7 @@ export function LoginPage({
   const messages = {
     UNINVITED_ACCOUNT: 'Ask an admin to invite your work email.',
     INACTIVE_ACCOUNT: 'Your workspace account is inactive. Contact an admin.',
-    HOSTED_DOMAIN_DENIED: 'Sign in with your organization’s Google Workspace account.',
+    HOSTED_DOMAIN_DENIED: 'Use an invited work email.',
     IDENTITY_MISMATCH: 'Contact an admin to confirm your linked work account.',
   };
   const code = searchParams?.get('authError');
@@ -116,18 +116,15 @@ export function LoginPage({
             </div>
           ) : authConfig?.passwordMode ? (
             <PasswordForm firstAdmin={authConfig.firstAdmin} />
-          ) : (
+          ) : authConfig?.googleConfigured ? (
             <div className="space-y-4">
               <button
                 type="button"
-                disabled={!authConfig?.googleConfigured}
                 onClick={handleGoogleLogin}
                 className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
               >
                 <ShieldCheck className="h-4 w-4" />
-                {authConfig?.googleConfigured
-                  ? 'Continue with Google Workspace'
-                  : 'Google Workspace OIDC Not Configured'}
+                Continue with Google Workspace
               </button>
 
               <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600">
@@ -141,6 +138,10 @@ export function LoginPage({
                 </span>
               </div>
             </div>
+          ) : authConfig?.devAuthEnabled ? null : (
+            <p className="text-sm text-slate-700">
+              Sign-in is unavailable. Check that the Kanban server is running and reload the page.
+            </p>
           )}
         </div>
 

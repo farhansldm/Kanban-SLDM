@@ -68,6 +68,18 @@ const MIME_TYPES = Object.freeze({
 loadDotEnvIfPresent();
 if (process.argv.includes('--production')) process.env.NODE_ENV = 'production';
 
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+
+process.env.AUTH_MODE ||= 'password';
+const localDevelopment = isDirectRun && process.env.AUTH_MODE === 'password' &&
+  process.env.NODE_ENV !== 'production' && (!process.env.ENVIRONMENT || process.env.ENVIRONMENT === 'development');
+if (localDevelopment) {
+  process.env.ENVIRONMENT = 'development';
+  process.env.APP_ORIGIN ||= 'http://localhost:5173';
+  process.env.SQLITE_DB_PATH ||= './data/local-password/kanban-password.db';
+}
 const nodeDb = getNodeDatabase();
 applyMigrationsToNodeDb(nodeDb);
 
@@ -85,6 +97,12 @@ if (!passwordMode && nodeDb.sqlite.prepare('SELECT 1 FROM password_credentials L
 }
 if (passwordMode && nodeDb.sqlite.prepare("SELECT 1 FROM people WHERE provider_issuer IS NOT 'local-password' AND status='active' LIMIT 1").get()) {
   throw new Error('Use a separate password database. Existing identities require an explicit migration.');
+}
+if (localDevelopment && !process.env.PASSWORD_SETUP_KEY &&
+    ['localhost', '127.0.0.1'].includes(process.env.HOST || '127.0.0.1') &&
+    ['localhost', '127.0.0.1'].includes(new URL(process.env.APP_ORIGIN).hostname)) {
+  const { localSetup } = await import('./auth/local-setup.js');
+  localSetup(nodeDb, path.dirname(path.resolve(process.env.SQLITE_DB_PATH)), process.env.APP_ORIGIN);
 }
 const app = createKanbanApp({
   registerPasswords: passwordMode ? registerPasswords : null,
@@ -122,10 +140,6 @@ app.get('*', (c) => {
 });
 
 const port = Number(process.env.PORT || 8787);
-
-const isDirectRun =
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isDirectRun) {
   serve({ fetch: app.fetch, port, hostname: process.env.HOST || '127.0.0.1' }, (info) => {

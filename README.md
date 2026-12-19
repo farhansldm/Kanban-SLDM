@@ -12,11 +12,13 @@ Run `npm run build:host` to generate the deployable Node.js and SQLite app in `d
 
 For Node and SQLite, use the [email and password guide](docs/PASSWORDS.md). A private setup key creates the first administrator. Administrators share one-time activation codes directly with staff.
 
-## Local setup with Google
+## Local development
 
-Use Node.js 24 and run `npm ci`. Copy `.env.example` to `.env`. Configure the Google OAuth client, its exact callback URL and the first admin’s verified work email in `BOOTSTRAP_ADMIN_EMAIL`. Set the allowed Workspace domain for domain-restricted access.
-
-Run `npm run dev` and open http://localhost:5173. Migrations run automatically. The configured admin claims a pending invitation through Google on first sign-in. An unconfigured workspace has no people, projects or tasks.
+Use Node.js 24, run `npm ci` and `npm run dev`, then visit http://localhost:5173.
+No Google account or configuration file is required. Find the private administrator code
+in `data/local-password/First setup.txt` next to the database. If you set `SQLITE_DB_PATH`,
+look in that file’s directory instead. The code file disappears after enrollment.
+For a separate existing Google installation, select `AUTH_MODE=google` explicitly.
 
 ## Checks and releases
 

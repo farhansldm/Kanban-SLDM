@@ -19,7 +19,10 @@ for (const script of ['migrate', 'admin-recovery', 'backup-export', 'backup-rest
   'backup-verify', 'monitor', 'safe-backup', 'preflight']) include('scripts/' + script + '.js');
 include('hosting/server.js', 'server.js');
 include('hosting/HOSTING.md', 'HOSTING.md');
-include('docs/PASSWORDS.md', 'PASSWORDS.md');
+const guide = fs.readFileSync('docs/PASSWORDS.md', 'utf8');
+const start = guide.indexOf('## Daily use');
+if (start < 0) throw new Error('Missing password instructions.');
+planned.set('PASSWORDS.md', '# Email and password access\n\nFollow [HOSTING.md](HOSTING.md) for initial setup of this prebuilt release. Email is a username. No mail service is required.\n\n' + guide.slice(start));
 const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
 delete manifest.devDependencies;
