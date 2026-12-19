@@ -12,7 +12,7 @@ test('administrator and employee run a complete password workspace', async ({ br
   test.setTimeout(120000);
   const origin = 'http://127.0.0.1:18892';
   const key = randomBytes(24).toString('hex');
-  const php = process.env.TEST_CPANEL === '1';
+  const php = ['1','sqlite'].includes(process.env.TEST_CPANEL);
   let close;
   if (php) close = await startPhp(key,origin);
   else {

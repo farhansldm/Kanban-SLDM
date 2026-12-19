@@ -41,7 +41,7 @@ jobs:
       - name: Prepare cPanel runtime
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y php-cli php-mysql php-mbstring
+          sudo apt-get install -y php-cli php-mysql php-mbstring php-sqlite3
           find cpanel tests/helpers -name '*.php' -print0 | xargs -0 -n1 php -l
           node scripts/package-cpanel.js
       - name: Exercise PHP and MySQL as both roles
@@ -49,4 +49,8 @@ jobs:
           TEST_CPANEL: '1'
           TEST_MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
           TEST_MYSQL_PASSWORD: test-only
+        run: npx playwright test password.spec.js
+      - name: Exercise the single-upload preview
+        env:
+          TEST_CPANEL: sqlite
         run: npx playwright test password.spec.js

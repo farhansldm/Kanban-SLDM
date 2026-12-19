@@ -20,7 +20,7 @@ export default defineConfig({
   },
   server: {
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/data/**',
-      '**/config.php', '**/backups/**', '**/*.db*', '**/*.sldm', '**/First setup.txt'] },
+      '**/dist-preview-*/**', '**/config.php', '**/backups/**', '**/*.db*', '**/*.sldm', '**/First setup.txt'] },
     port: 5173,
     strictPort: true,
     proxy: {

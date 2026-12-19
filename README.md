@@ -4,6 +4,12 @@ One private board for Websites, Marketing and internal SEO. React, Hono, SQLite 
 
 Start with the [SLDM launch checklist](docs/LAUNCH.md) for setup, test results and rollout decisions.
 
+## One-upload cPanel test
+
+Run `npm run build:preview`. Zip only the contents of the new `dist-preview-*/upload` folder, including `.htaccess`. Keep `First admin code.txt` on your computer. This build targets `https://kanban.paintingbydesignsydney.com.au`. Extract the ZIP into the empty subdomain document root, then open the site and enter the private code once to create the administrator. Use test data only.
+
+Requires HTTPS, Apache rewrite support, PHP 8.2+ with mbstring and PDO SQLite, and write access to the cPanel home folder under `/home/USER` or `/homeN/USER`. The shared test database is created in `~/.sldm-kanban-preview/board.sqlite`. Removing or replacing website files does not erase that database. A new build code cannot take over an existing workspace. For errors, check `/api/health` first.
+
 ## cPanel hosting
 
 Run `npm run build:cpanel` for the standalone PHP and MySQL release in `dist-cpanel`. Read [the installation guide](cpanel/INSTALL.md) first. Only the contents of `public` belong in the subdomain document root. This release has its own empty database.

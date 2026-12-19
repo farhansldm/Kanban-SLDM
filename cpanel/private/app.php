@@ -5,7 +5,8 @@ $config = require __DIR__.'/config.php';
 $origin = $config['origin'];
 $local = PHP_SAPI === 'cli-server' && str_starts_with($origin, 'http://127.0.0.1:');
 if (!$local && !str_starts_with($origin, 'https://')) throw new RuntimeException();
-$db = new PDO("mysql:host={$config['host']};dbname={$config['database']};charset=utf8mb4",
+$preview = defined('SLDM_PREVIEW');
+$db = $preview ? previewDatabase() : new PDO("mysql:host={$config['host']};dbname={$config['database']};charset=utf8mb4",
     $config['user'], $config['password'], [
         PDO::ATTR_EMULATE_PREPARES => false, PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -60,6 +61,11 @@ function lockWorkspace(): void {
     global $db;
     $db->beginTransaction();
     // Serialize membership, project and task mutations, including first enrollment.
+    if (defined('SLDM_PREVIEW')) {
+        // Acquire SQLite's writer lock before the first read.
+        $db->exec('UPDATE workspace SET id=id WHERE id=1');
+        return;
+    }
     if (!one('SELECT id FROM workspace WHERE id=1 FOR UPDATE')) throw new RuntimeException();
 }
 function checkRevision(array $row): void {
