@@ -1,5 +1,5 @@
 /**
- * SLDM Kanban — D1-Compatible SQLite Adapter for Node.js (`better-sqlite3`)
+ * SLDM Kanban — D1-Compatible SQLite Adapter for Node.js (`node:sqlite`)
  *
  * Exposes the exact same async PreparedStatement + transactional `db.batch()` API
  * as Cloudflare D1 (`prepare(sql).bind(...).first() / .all() / .run()`, `batch()`).
@@ -11,7 +11,7 @@
  *    against real SQLite with zero cloud account setup required.
  */
 
-import Database from 'better-sqlite3';
+import Database from './sqlite.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -32,7 +32,7 @@ function cachedStatement(sqlite, sql) {
 
 class NodeD1PreparedStatement {
   /**
-   * @param {import('better-sqlite3').Database} sqlite
+   * @param {Database} sqlite
    * @param {string} sql
    * @param {Array<any>} [boundValues=[]]
    */
@@ -57,7 +57,7 @@ class NodeD1PreparedStatement {
 
   _executeSync() {
     const stmt = cachedStatement(this._sqlite, this._sql);
-    if (stmt.reader) {
+    if (stmt.columns().length > 0) {
       const rows = stmt.all(...this._params);
       return {
         results: rows,
@@ -136,7 +136,7 @@ export class NodeD1Database {
       return outputs;
     });
     // A board read needs a consistent snapshot without reserving the writer lock.
-    const readsOnly = statements.every(s => cachedStatement(this.sqlite, s._sql).readonly);
+    const readsOnly = statements.every(s => /^\s*SELECT\b/i.test(s._sql));
     return readsOnly ? tx.deferred(statements) : tx.immediate(statements);
   }
 

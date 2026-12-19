@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import Database from 'better-sqlite3';
+import Database from '../src/server/db/sqlite.js';
 import { newCode } from '../src/server/auth/passwords.js';
 import { validateEmail } from '../src/shared/validators.js';
 

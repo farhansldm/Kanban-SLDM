@@ -7,7 +7,7 @@ for (const [staff, projects, tasks] of [[10, 20, 500], [30, 100, 5000], [100, 50
     const admin = ws.createSessionAgent();
     assert.equal((await admin.loginAs('alex@example.test')).status, 200);
     const sql = ws.db.sqlite;
-    const owner = sql.prepare('SELECT id FROM people').pluck().get();
+    const owner = sql.prepare('SELECT id FROM people').get().id;
     const now = new Date().toISOString();
     const person = sql.prepare(`INSERT INTO people(id,email,display_name,role,status,created_at,updated_at)
       VALUES (?,?,?,'member','active',?,?)`);

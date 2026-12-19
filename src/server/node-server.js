@@ -3,7 +3,7 @@
  *
  * - Automatically loads `.env` if present (zero dotenv dependency needed)
  * - Runs SQL migrations automatically on startup so the database is always ready
- * - Serves `/auth/*` and `/api/*` via Hono + `NodeD1Database` (`better-sqlite3`)
+ * - Serves `/auth/*` and `/api/*` via Hono + `NodeD1Database` (`node:sqlite`)
  * - In production (`npm start`), serves compiled `./dist/client` static assets + SPA fallback
  *   on the exact same origin!
  */
@@ -19,7 +19,8 @@ import { getNodeDatabase } from './db/node-d1-adapter.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
-const DIST_CLIENT_DIR = path.join(PROJECT_ROOT, 'dist/client');
+const DIST_CLIENT_DIR = fs.existsSync(path.join(PROJECT_ROOT, 'client/index.html'))
+  ? path.join(PROJECT_ROOT, 'client') : path.join(PROJECT_ROOT, 'dist/client');
 
 /**
  * Minimal `.env` loader so Node deployments don't need an extra package.

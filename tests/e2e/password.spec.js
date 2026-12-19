@@ -194,8 +194,8 @@ test('administrator and employee run a complete password workspace', async ({ br
     try {
       restoreWorkspaceSnapshot(restored,snapshot);
       expect((await verifyWorkspaceIntegrity(restored,snapshot)).ok).toBe(true);
-      expect(restored.sqlite.prepare('SELECT count(*) FROM password_credentials').pluck().get()).toBe(2);
-      expect(restored.sqlite.prepare('SELECT count(*) FROM password_codes').pluck().get()).toBe(0);
+      expect(restored.sqlite.prepare('SELECT count(*) AS n FROM password_credentials').get().n).toBe(2);
+      expect(restored.sqlite.prepare('SELECT count(*) AS n FROM password_codes').get().n).toBe(0);
     } finally { restored.close(); }
     expect(errors).toEqual([]);
   } finally {

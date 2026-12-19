@@ -10,7 +10,8 @@ if (!['production', 'staging'].includes(raw.ENVIRONMENT)) errors.push('Set ENVIR
 if (env.passwordMode) {
   if (!raw.APP_ORIGIN || !URL.canParse(raw.APP_ORIGIN) || !raw.APP_ORIGIN.startsWith('https://') ||
       new URL(raw.APP_ORIGIN).origin !== raw.APP_ORIGIN) errors.push('Set the exact HTTPS APP_ORIGIN.');
-  if (!raw.PASSWORD_SETUP_KEY || raw.PASSWORD_SETUP_KEY.length < 32) {
+  if ((!raw.SQLITE_DB_PATH || !fs.existsSync(raw.SQLITE_DB_PATH)) &&
+      (!raw.PASSWORD_SETUP_KEY || raw.PASSWORD_SETUP_KEY.length < 32)) {
     console.warn('First login on an empty database needs a random PASSWORD_SETUP_KEY of at least 32 characters.');
   }
 } else if (!env.googleConfigured || !raw.APP_ORIGIN || !raw.GOOGLE_REDIRECT_URI ||
@@ -33,7 +34,7 @@ if (!raw.SQLITE_DB_PATH || !path.isAbsolute(raw.SQLITE_DB_PATH)) {
     }
   } catch { errors.push('Check database file and parent folder permissions.'); }
 }
-if (!fs.existsSync('dist/client/index.html')) errors.push('Run npm run build first.');
+if (!fs.existsSync('dist/client/index.html') && !fs.existsSync('client/index.html')) errors.push('Run npm run build first.');
 if (!env.passwordMode && !env.googleAllowedHd) console.warn('No Workspace domain restriction. Only invited accounts can join.');
 if (errors.length) {
   console.error(errors.join('\n'));
