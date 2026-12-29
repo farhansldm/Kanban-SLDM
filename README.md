@@ -1,37 +1,59 @@
-# SLDM Kanban
+# LemonBoard
 
-One private board for Websites, Marketing and internal SEO. React, Hono, SQLite or Cloudflare D1.
+Private work board for Websites, Marketing, and internal SEO. Built with React, Hono, and SQLite / Cloudflare D1 (plus a standalone PHP 8.2+ & MySQL release for cPanel hosting).
 
-Start with the [SLDM launch checklist](docs/LAUNCH.md) for setup, test results and rollout decisions.
+**Live cPanel deployment:** `https://ranklemon.lemonhost.com.au`
 
-## One-upload cPanel test
+## Features
 
-Run `npm run build:preview`. Zip only the contents of the new `dist-preview-*/upload` folder, including `.htaccess`. Keep `First admin code.txt` on your computer. This build targets `https://kanban.paintingbydesignsydney.com.au`. Extract the ZIP into the empty subdomain document root, then open the site and enter the private code once to create the administrator. Use test data only.
-
-Requires HTTPS, Apache rewrite support, PHP 8.2+ with mbstring and PDO SQLite, and write access to the cPanel home folder under `/home/USER` or `/homeN/USER`. The shared test database is created in `~/.sldm-kanban-preview/board.sqlite`. Removing or replacing website files does not erase that database. A new build code cannot take over an existing workspace. For errors, check `/api/health` first.
-
-## cPanel hosting
-
-Run `npm run build:cpanel` for the standalone PHP and MySQL release in `dist-cpanel`. Read [the installation guide](cpanel/INSTALL.md) first. Only the contents of `public` belong in the subdomain document root. This release has its own empty database.
-
-## Node hosting build
-
-Run `npm run build:host` to generate the deployable Node.js and SQLite app in `dist`. Follow the [hosting instructions](hosting/HOSTING.md). Never expose the release directory as a public static site.
-
-## Sign in without Google
-
-For Node and SQLite, use the [email and password guide](docs/PASSWORDS.md). A private setup key creates the first administrator. Administrators share one-time activation codes directly with staff.
+- 3-column Kanban board (**Pending**, **In Progress**, **Done**) with filtering by view, work area, project, and assignee
+- Project directory (active and archived projects) with area grouping (`Websites`, `Marketing`, `Internal`)
+- Staff management with role-based access (`admin` / `member`), one-time activation codes, and safe offboarding triage
+- Optimistic concurrency control with conflict alerts and full task history audit trail
+- Multiple deployment targets: cPanel (PHP + MySQL), Node.js + SQLite, or Cloudflare Workers + D1
 
 ## Local development
 
-Use Node.js 24, run `npm ci` and `npm run dev`, then visit http://localhost:5173.
-No Google account or configuration file is required. Find the private administrator code
-in `data/local-password/First setup.txt` next to the database. If you set `SQLITE_DB_PATH`,
-look in that file’s directory instead. The code file disappears after enrollment.
-For a separate existing Google installation, select `AUTH_MODE=google` explicitly.
+Requires **Node.js 24+**.
 
-## Checks and releases
+```bash
+npm ci
+npm run dev
+```
 
-Run `npm run lint`, `npm test`, `npm run build` and `npm run test:e2e`. Install Chromium with `npx playwright install chromium` first. Browser tests use a dedicated loopback server and in-memory database.
+Open `http://localhost:5173`. No Google account or `.env` setup is required. The one-time administrator setup code is written to `data/local-password/First setup.txt` (or beside `SQLITE_DB_PATH` if set) and is removed automatically after enrollment.
 
-Commit phases to master, open a PR into main, and merge after CI passes. See [deployment and recovery](docs/ADMIN_DEPLOY_AND_RECOVERY.md), [staff guide](docs/STAFF_ONBOARDING.md) and [pilot checks](docs/PILOT_ACCEPTANCE_CHECKLIST.md).
+To use an existing Google Workspace OAuth setup instead, set `AUTH_MODE=google` explicitly.
+
+## cPanel hosting (PHP 8.2+ & MySQL 8)
+
+Run `npm run build:cpanel` to generate the deployable package in `dist-cpanel/`. See [cpanel/INSTALL.md](cpanel/INSTALL.md) for the full installation checklist.
+
+- **Database:** Create a MySQL database & user (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) and import `cpanel/schema.sql` once in phpMyAdmin.
+- **PHP version:** Ensure the subdomain uses **PHP 8.2 or 8.3** with `pdo_mysql` and `mbstring` enabled.
+- **Private config:** Store `config.php` and the PHP backend files (`app.php`, `auth.php`, `directory.php`, `tasks.php`) protected from direct HTTP access (outside the document root, or inside a private folder denied by `.htaccess` — verify `config.php` returns `403 Forbidden`).
+- **Permissions:** Use `0755` for directories and `0644` for files.
+- **Updating an existing live site:** Upload only `index.html` and `assets/` from `dist-cpanel/public/` to preserve `config.php`, `.htaccess` PHP handlers, the MySQL database, and active member sessions.
+
+## One-upload cPanel preview (SQLite)
+
+Run `npm run build:preview` to build a self-contained SQLite preview package under `dist-preview-*/upload/` (keep `First admin code.txt` private on your machine). Requires HTTPS, Apache rewrite support, PHP 8.2+ with `mbstring` and `pdo_sqlite`, and write access to the cPanel home folder. Check `/api/health` if anything fails.
+
+## Node.js hosting build
+
+Run `npm run build:host` to generate the deployable Node.js + SQLite app in `dist/`. Follow [hosting/HOSTING.md](hosting/HOSTING.md) and [docs/PASSWORDS.md](docs/PASSWORDS.md). Never expose the release directory as a public static site.
+
+## Checks & operations
+
+```bash
+npm run lint        # ESLint (zero warnings)
+npm test            # Vitest integration tests
+npm run build       # Production Vite client build
+npm run test:e2e    # Playwright E2E tests (run `npx playwright install chromium` first)
+```
+
+Backup and monitoring helpers: `npm run ops:backup`, `npm run ops:recover`, `npm run ops:monitor`, `npm run db:backup`, `npm run db:restore`, and `npm run db:verify`.
+
+## Repository workflow
+
+Commit changes to `master`, open a PR into `main`, and merge after CI passes.
