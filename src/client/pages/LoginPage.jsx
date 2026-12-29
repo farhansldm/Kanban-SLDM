@@ -2,6 +2,7 @@ import { PasswordForm } from '../components/ui/PasswordForm.jsx';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, Lock, ShieldCheck, Terminal } from 'lucide-react';
 import { authApi } from '../lib/api-client.js';
+import lemonboardLogoLight from '../assets/lemonboard-logo-light.png';
 export function LoginPage({
   searchParams,
   returnTo = '/',
@@ -79,13 +80,13 @@ export function LoginPage({
       <div className="w-full max-w-md">
         {/* Brand Identity */}
         <div className="text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-sm font-bold tracking-tight text-white shadow-md">
-            SL
-          </div>
-          <h1 className="mt-4 text-xl font-bold tracking-tight text-slate-900">
-            SLDM Kanban
-          </h1>
-          <p className="mt-1 text-xs text-slate-600">
+          <img
+            src={lemonboardLogoLight}
+            alt="LemonBoard"
+            className="mx-auto h-12 w-auto object-contain"
+          />
+          <h1 className="sr-only">LemonBoard</h1>
+          <p className="mt-2.5 text-xs text-slate-600">
             Private work board for Websites, Marketing, and in-house SEO
           </p>
         </div>
@@ -130,7 +131,7 @@ export function LoginPage({
               <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600">
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
                 <span>
-                  Access requires an active SLDM workspace invitation
+                  Access requires an active LemonBoard workspace invitation
                   {authConfig?.allowedHostedDomain
                     ? ` and a verified @${authConfig.allowedHostedDomain} work account`
                     : ''}

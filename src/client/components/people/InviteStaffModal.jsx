@@ -131,7 +131,7 @@ export function InviteStaffModal({
       onClose={onClose}
       size="sm"
       title="Add Staff Member"
-      subtitle="Invite an SLDM teammate by work email and choose their workspace role."
+      subtitle="Invite a LemonBoard teammate by work email and choose their workspace role."
       footer={
         <>
           <button

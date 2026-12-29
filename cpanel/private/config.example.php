@@ -1,6 +1,6 @@
 <?php
 return [
-    'origin' => 'https://kanban.paintingbydesignsydney.com.au',
+    'origin' => 'https://ranklemon.lemonhost.com.au',
     'host' => 'localhost',
     'database' => 'CPANEL_DATABASE',
     'user' => 'CPANEL_USER',

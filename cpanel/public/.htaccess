@@ -1,7 +1,7 @@
 DirectoryIndex index.html
 RewriteEngine On
 RewriteCond %{HTTPS} !=on
-RewriteRule ^ https://kanban.paintingbydesignsydney.com.au%{REQUEST_URI} [R=302,L]
+RewriteRule ^ https://ranklemon.lemonhost.com.au%{REQUEST_URI} [R=302,L]
 RewriteRule ^(auth|api)(/|$) index.php [END]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

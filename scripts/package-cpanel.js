@@ -9,7 +9,7 @@ for (const [from, to] of [['dist/client','public'],['cpanel/public','public'],['
     const src = path.join(item.parentPath,item.name);
     if (!item.isFile() || item.name==='config.php') throw new Error('Private or unexpected file: '+src);
     const name = path.relative(from,src).split(path.sep).join('/');
-    if (!/^(assets\/[a-zA-Z0-9_-]+\.(js|css|svg)|index\.html|index\.php|\.htaccess|app\.php|auth\.php|tasks\.php|directory\.php|config\.example\.php)$/.test(name)) {
+    if (!/^(assets\/[a-zA-Z0-9_.-]+\.(js|css|svg|png)|index\.html|index\.php|\.htaccess|app\.php|auth\.php|tasks\.php|directory\.php|config\.example\.php)$/.test(name)) {
       throw new Error('Unexpected input: '+name);
     }
     files.set(to+'/'+name,src);
@@ -23,7 +23,7 @@ if (fs.existsSync(output)) {
     const rel = path.relative(output,filename).split(path.sep).join('/');
     if (!item.isFile()) throw new Error('Unexpected link: '+rel);
     if (files.has(rel)) continue;
-    if (/^public\/assets\/[a-zA-Z0-9_-]+\.(js|css|svg)$/.test(rel)) fs.unlinkSync(filename);
+    if (/^public\/assets\/[a-zA-Z0-9_.-]+\.(js|css|svg|png)$/.test(rel)) fs.unlinkSync(filename);
     else throw new Error('Inspect unexpected output: '+rel);
   }
 }

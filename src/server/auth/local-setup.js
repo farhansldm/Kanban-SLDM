@@ -7,7 +7,7 @@ export function localSetup(db, dir, origin) {
   const setup = path.join(dir, 'First setup.txt');
   const exists = db.sqlite.prepare('SELECT 1 FROM people LIMIT 1');
   if (exists.get()) return () => {};
-  const heading = 'SLDM Kanban | First administrator setup';
+  const heading = 'LemonBoard | First administrator setup';
   const key = randomBytes(24).toString('base64url');
   try {
     fs.writeFileSync(setup, [

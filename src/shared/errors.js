@@ -117,7 +117,7 @@ export const Errors = Object.freeze({
     return new AppError(
       ERROR_CODES.LAST_ADMIN_PROTECTED,
       409,
-      'SLDM Kanban requires at least one active Admin at all times.'
+      'LemonBoard requires at least one active Admin at all times.'
     );
   },
 

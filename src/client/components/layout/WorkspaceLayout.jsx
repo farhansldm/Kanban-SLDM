@@ -13,6 +13,8 @@ import {
 import { BOARD_VIEWS, WORK_AREAS } from '../../../shared/constants.js';
 import { getInitials } from '../../lib/dates.js';
 import { RoleBadge } from '../ui/Badge.jsx';
+import lemonboardLogoDark from '../../assets/lemonboard-logo-dark.png';
+import lemonboardIcon from '../../assets/lemonboard-icon.png';
 
 const AREA_DOT_COLORS = Object.freeze({
   Websites: 'bg-sky-500',
@@ -56,17 +58,16 @@ export function WorkspaceLayout({
         <button
           type="button"
           onClick={() => closeMobileAndRun(onSelectAllWork)}
-          className="flex items-center gap-2.5 text-left"
+          className="flex flex-col items-start text-left"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold tracking-tight text-white shadow-sm">
-            SL
-          </span>
-          <div>
-            <p className="text-sm font-semibold leading-none text-white">SLDM Kanban</p>
-            <p className="mt-1 text-[11px] leading-none text-slate-300">
-              Websites · Marketing · SEO
-            </p>
-          </div>
+          <img
+            src={lemonboardLogoDark}
+            alt="LemonBoard"
+            className="h-7 w-auto object-contain"
+          />
+          <p className="mt-1.5 text-[11px] leading-none text-slate-300">
+            Websites · Marketing · SEO
+          </p>
         </button>
 
         <button
@@ -315,7 +316,8 @@ export function WorkspaceLayout({
             >
               <Menu className="h-4 w-4" />
             </button>
-            <span className="text-sm font-semibold text-slate-900">SLDM Kanban</span>
+            <img src={lemonboardIcon} alt="" className="h-6 w-6 object-contain" />
+            <span className="text-sm font-bold tracking-tight text-slate-900">LemonBoard</span>
           </div>
 
           <button

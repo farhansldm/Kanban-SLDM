@@ -1,6 +1,6 @@
-# SLDM Kanban for cPanel
+# LemonBoard for cPanel
 
-This release is for **https://kanban.paintingbydesignsydney.com.au** at the root of the subdomain. It starts with an empty workspace. The Node and SQLite release uses a separate database. No local accounts or tasks are copied.
+This release is configured for **https://ranklemon.lemonhost.com.au** at the root of the subdomain. It starts with an empty workspace. The Node and SQLite release uses a separate database. No local accounts or tasks are copied.
 
 ## Before upload
 
@@ -13,7 +13,7 @@ Confirm PHP 8.2 or later with PDO MySQL and mbstring, MySQL 8, HTTPS, Apache 2.4
 5. Move `sldm-private` to your account home, for example `/home/USERNAME/sldm-private`. Inside it, copy `config.example.php` to `config.php`. Set the database name, user, password, and host (usually localhost). Use a password manager to generate a separate random 48-character alphanumeric value for `setup`. Keep both values secret. In a PHP single-quoted string escape backslashes and single quotes. Limit access to the private files to your account and PHP.
 6. The default `public/index.php` looks for `sldm-private` beside the document root. If your subdomain root is `/home/USERNAME/public_html/kanban`, edit the require line in the staged `public/index.php` to read `require '/home/USERNAME/sldm-private/app.php';` with the actual absolute path from File Manager. Keep private files outside public_html. If the host limits PHP to the document root, ask support to permit the private path.
 7. Move any previous Kanban Node release, configuration and backup files out of the subdomain web directory. Copy **only the contents** of `public` into that directory. It should directly contain `index.html`, `index.php`, `.htaccess` and `assets/`. Preserve any host-managed PHP handler lines when combining .htaccess files. Do not enable directory listings.
-8. Visit https://kanban.paintingbydesignsydney.com.au/api/health over HTTPS. Expect JSON containing `"status":"ok"`. Open the homepage and enter your email, setup secret and a new password of at least 15 characters. Immediately clear the `setup` value in config.php. Sign out and sign back in.
+8. Visit https://ranklemon.lemonhost.com.au/api/health over HTTPS. Expect JSON containing `"status":"ok"`. Open the homepage and enter your email, setup secret and a new password of at least 15 characters. Immediately clear the `setup` value in config.php. Sign out and sign back in.
 9. In **People → Add Staff Member**, share the one-time code privately. It expires in 30 minutes. Test the employee account in a private browser window. Create a second trusted administrator for access recovery. All active staff can view the whole board.
 
 ## Troubleshooting and maintenance
